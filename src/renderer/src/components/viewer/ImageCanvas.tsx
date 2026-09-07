@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { RotateCw, RotateCcw, Minimize2, Copy, Trash2 } from 'lucide-react'
+import { RotateCw, RotateCcw, Minimize2, Copy, Trash2, RefreshCw, Printer } from 'lucide-react'
 import type { ImageInfo } from '@/lib/types'
 
 interface ContextMenuState {
@@ -17,6 +17,8 @@ interface ImageCanvasProps {
   onResize?: () => void
   onCopy?: () => void
   onDelete?: () => void
+  onConvert?: () => void
+  onPrint?: () => void
 }
 
 export function ImageCanvas({
@@ -28,7 +30,9 @@ export function ImageCanvas({
   onRotateRight,
   onResize,
   onCopy,
-  onDelete
+  onDelete,
+  onConvert,
+  onPrint
 }: ImageCanvasProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
   const [isPanning, setIsPanning] = useState(false)
@@ -114,14 +118,35 @@ export function ImageCanvas({
     []
   )
 
+  // Calculate fit-to-window scale so zoom 100% = image fits container
+  const [fitScale, setFitScale] = useState(1)
+
+  useEffect(() => {
+    const updateFitScale = (): void => {
+      if (!containerRef.current || !image) return
+      const containerW = containerRef.current.clientWidth
+      const containerH = containerRef.current.clientHeight
+      if (image.width > 0 && image.height > 0 && containerW > 0 && containerH > 0) {
+        const scaleW = containerW / image.width
+        const scaleH = containerH / image.height
+        setFitScale(Math.min(scaleW, scaleH, 1)) // Don't upscale beyond original
+      }
+    }
+    updateFitScale()
+    window.addEventListener('resize', updateFitScale)
+    return () => window.removeEventListener('resize', updateFitScale)
+  }, [image?.filePath, image?.width, image?.height])
+
   if (!image) return <div />
 
-  const scale = zoom / 100
+  const scale = (zoom / 100) * fitScale
 
   const menuItems = [
     { label: '왼쪽 회전', icon: RotateCcw, action: onRotateLeft },
     { label: '오른쪽 회전', icon: RotateCw, action: onRotateRight },
     { label: '크기 줄이기', icon: Minimize2, action: onResize },
+    { label: '포맷 변환', icon: RefreshCw, action: onConvert },
+    { label: '프린트', icon: Printer, action: onPrint },
     { label: '복사하기', icon: Copy, action: onCopy },
     { label: '삭제', icon: Trash2, action: onDelete, danger: true }
   ]

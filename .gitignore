@@ -4,3 +4,12 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
+.bashrc
+.bkit/
+.omc/
+.vscode/
+tauri2/node_modules/
+tauri2/dist/
+tauri2/src-tauri/target/
+tauri2/src-tauri/gen/

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { Toolbar } from '@/components/layout/Toolbar'
@@ -11,12 +11,17 @@ import { FolderBrowser } from '@/components/viewer/FolderBrowser'
 import { ConvertDialog } from '@/components/dialogs/ConvertDialog'
 import { ResizeDialog } from '@/components/dialogs/ResizeDialog'
 import { BatchResizeDialog } from '@/components/dialogs/BatchResizeDialog'
+import { BatchProcessDialog } from '@/components/dialogs/BatchProcessDialog'
 import { RotateFlipPanel } from '@/components/dialogs/RotateFlipPanel'
+import { PrintDialog } from '@/components/dialogs/PrintDialog'
+import { UpdateDialog } from '@/components/dialogs/UpdateDialog'
 import { WindowPicker } from '@/components/capture/WindowPicker'
+import { ScreenPicker } from '@/components/capture/ScreenPicker'
 import { RectangleCapture } from '@/components/capture/RectangleCapture'
 import { useImageViewer } from '@/hooks/useImageViewer'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useTheme } from '@/hooks/useTheme'
+import type { UpdateInfo } from '@/lib/types'
 
 function App(): React.JSX.Element {
   const viewer = useImageViewer()
@@ -26,15 +31,23 @@ function App(): React.JSX.Element {
   const [convertOpen, setConvertOpen] = useState(false)
   const [resizeOpen, setResizeOpen] = useState(false)
   const [rotateOpen, setRotateOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
   const [folderBrowserOpen, setFolderBrowserOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [batchProcessOpen, setBatchProcessOpen] = useState(false)
+  const [batchProcessMode, setBatchProcessMode] = useState<'resize' | 'transform' | 'convert'>('resize')
+  const [batchProcessFiles, setBatchProcessFiles] = useState<string[]>([])
   const [windowPickerOpen, setWindowPickerOpen] = useState(false)
+  const [screenPickerOpen, setScreenPickerOpen] = useState(false)
   const [rectCaptureData, setRectCaptureData] = useState<{
     dataUrl: string
     screenWidth: number
     screenHeight: number
     scaleFactor: number
   } | null>(null)
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
+  const [updateOpen, setUpdateOpen] = useState(false)
 
   // Use current image dir, or fall back to lastDir from localStorage
   const folderPath = useMemo(() => {
@@ -84,36 +97,47 @@ function App(): React.JSX.Element {
     []
   )
 
-  const getSaveFolder = useCallback((): string => {
-    if (folderPath) return folderPath
-    return viewer.lastDir || ''
-  }, [folderPath, viewer.lastDir])
-
   const handleCaptureWindow = useCallback(
     async (sourceId: string) => {
       try {
-        const result = await window.api.captureWindow(sourceId)
-        const saveDir = getSaveFolder()
-        if (!saveDir) {
-          alert('저장할 폴더가 없습니다. 먼저 폴더를 열어주세요.')
-          return
-        }
-        const savedPath = await window.api.saveCaptureToFolder(result.buffer.data, saveDir)
-        await viewer.loadImage(savedPath)
+        const result = await window.api.captureWindowAndSave(sourceId)
+        await viewer.loadImage(result.filePath)
+        setFolderBrowserDir(result.screenshotsDir)
+        setFolderBrowserOpen(true)
       } catch (err) {
         alert(`캡쳐 실패: ${(err as Error).message}`)
       }
     },
-    [getSaveFolder, viewer.loadImage]
+    [viewer.loadImage]
   )
 
-  const handleStartRectCapture = useCallback(async () => {
+  const handleCaptureFullScreen = useCallback(async () => {
     try {
       await window.api.hideMainWindow()
-      // Small delay to let the window fully hide
       await new Promise((r) => setTimeout(r, 300))
-      const screenData = await window.api.captureScreen()
+      const result = await window.api.captureFullScreenAndSave()
       await window.api.showMainWindow()
+      await viewer.loadImage(result.filePath)
+      setFolderBrowserDir(result.screenshotsDir)
+      setFolderBrowserOpen(true)
+    } catch (err) {
+      await window.api.showMainWindow()
+      alert(`캡쳐 실패: ${(err as Error).message}`)
+    }
+  }, [viewer.loadImage])
+
+  const handleStartRectCapture = useCallback(() => {
+    // Check for multiple screens - show screen picker if needed
+    setScreenPickerOpen(true)
+  }, [])
+
+  const handleScreenSelected = useCallback(async (screenSourceId: string) => {
+    try {
+      await window.api.hideMainWindow()
+      await new Promise((r) => setTimeout(r, 300))
+      const screenData = await window.api.captureScreen(screenSourceId)
+      await window.api.enterFullscreen()
+      await new Promise((r) => setTimeout(r, 200))
       setRectCaptureData(screenData)
     } catch (err) {
       await window.api.showMainWindow()
@@ -125,24 +149,24 @@ function App(): React.JSX.Element {
     async (rect: { x: number; y: number; width: number; height: number }) => {
       if (!rectCaptureData) return
       try {
-        const saveDir = getSaveFolder()
-        if (!saveDir) {
-          alert('저장할 폴더가 없습니다. 먼저 폴더를 열어주세요.')
-          setRectCaptureData(null)
-          return
-        }
+        await window.api.exitFullscreen()
+        const saveDir = await window.api.getScreenshotsDir()
         const savedPath = await window.api.cropAndSave(rectCaptureData.dataUrl, rect, saveDir)
         setRectCaptureData(null)
         await viewer.loadImage(savedPath)
+        setFolderBrowserDir(saveDir)
+        setFolderBrowserOpen(true)
       } catch (err) {
+        await window.api.exitFullscreen()
         setRectCaptureData(null)
         alert(`캡쳐 저장 실패: ${(err as Error).message}`)
       }
     },
-    [rectCaptureData, getSaveFolder, viewer.loadImage]
+    [rectCaptureData, viewer.loadImage]
   )
 
-  const handleRectCancel = useCallback(() => {
+  const handleRectCancel = useCallback(async () => {
+    await window.api.exitFullscreen()
     setRectCaptureData(null)
   }, [])
 
@@ -238,6 +262,15 @@ function App(): React.JSX.Element {
     }
   }, [viewer.image, viewer.folderImages, viewer.loadImage, viewer.clearImage])
 
+  const handleReload = useCallback(async () => {
+    const result = await viewer.reloadCurrent()
+    if (result.fallbackDir) {
+      // File was deleted - open folder browser at that directory
+      setFolderBrowserDir(result.fallbackDir)
+      setFolderBrowserOpen(true)
+    }
+  }, [viewer.reloadCurrent])
+
   const shortcuts = useMemo(
     () => ({
       openFile: viewer.openFile,
@@ -248,11 +281,45 @@ function App(): React.JSX.Element {
       resetZoom: viewer.resetZoom,
       undo: handleUndo,
       redo: handleRedo,
-      deleteImage: handleDeleteImage
+      deleteImage: handleDeleteImage,
+      reload: handleReload
     }),
-    [viewer.openFile, viewer.nextImage, viewer.prevImage, viewer.zoomIn, viewer.zoomOut, viewer.resetZoom, handleUndo, handleRedo, handleDeleteImage]
+    [viewer.openFile, viewer.nextImage, viewer.prevImage, viewer.zoomIn, viewer.zoomOut, viewer.resetZoom, handleUndo, handleRedo, handleDeleteImage, handleReload]
   )
   useKeyboardShortcuts(shortcuts)
+
+  useEffect(() => {
+    let cancelled = false
+    window.api
+      .checkForUpdates()
+      .then((info) => {
+        if (cancelled || !info) return
+        setUpdateInfo(info)
+        setUpdateOpen(true)
+      })
+      .catch((err) => {
+        console.warn('[update] check failed', err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleOpenUpdateRelease = useCallback(async () => {
+    if (!updateInfo) return
+    await window.api.openUpdateRelease(updateInfo.releaseUrl)
+  }, [updateInfo])
+
+  // Sync folder browser position when image is loaded via file association
+  useEffect(() => {
+    const cleanup = window.api.onFileOpen(() => {
+      // After loadImage runs in useImageViewer, sync folder browser dir
+      // The folderPath will update from viewer.image, but also set folderBrowserDir
+      // so the folder browser navigates to the image's directory
+      setFolderBrowserDir(null) // reset to use folderPath derived from viewer.image
+    })
+    return cleanup
+  }, [])
 
   // FolderBrowser context menu: refresh counter to trigger re-fetch
   const [folderRefreshKey, setFolderRefreshKey] = useState(0)
@@ -298,6 +365,15 @@ function App(): React.JSX.Element {
     }
   }, [refreshFolderBrowser, viewer.image, viewer.reloadCurrent])
 
+  const handleBatchAction = useCallback(
+    (mode: 'resize' | 'transform' | 'convert', files: string[]) => {
+      setBatchProcessMode(mode)
+      setBatchProcessFiles(files)
+      setBatchProcessOpen(true)
+    },
+    []
+  )
+
   const handleListCopy = useCallback(async (filePath: string) => {
     try {
       await window.api.copyImageToClipboard(filePath)
@@ -340,10 +416,16 @@ function App(): React.JSX.Element {
             onResize={() => setResizeOpen(true)}
             onRotateFlip={() => setRotateOpen(true)}
             onBatchResize={() => setBatchOpen(true)}
+            onCaptureFullScreen={handleCaptureFullScreen}
             onCaptureWindow={() => setWindowPickerOpen(true)}
             onCaptureRect={handleStartRectCapture}
+            onPrint={() => setPrintOpen(true)}
             onToggleTheme={toggleTheme}
             onToggleSidebar={toggleSidebar}
+            previewOpen={previewOpen}
+            onTogglePreview={() => setPreviewOpen((v) => !v)}
+            updateAvailable={!!updateInfo}
+            onShowUpdate={() => setUpdateOpen(true)}
           />
         }
         directoryBar={
@@ -387,6 +469,8 @@ function App(): React.JSX.Element {
             onResize={handleQuickResize}
             onCopy={handleCopyImage}
             onDelete={handleDeleteImage}
+            onConvert={() => setConvertOpen(true)}
+            onPrint={() => setPrintOpen(true)}
           />
         )}
         <DropZone
@@ -417,6 +501,7 @@ function App(): React.JSX.Element {
           onResize={handleListResize}
           onCopy={handleListCopy}
           onDelete={handleListDelete}
+          onBatchAction={handleBatchAction}
         />
 
         {viewer.loading && (
@@ -475,15 +560,39 @@ function App(): React.JSX.Element {
             image={viewer.image}
             onReload={viewer.reloadCurrent}
           />
+          <PrintDialog
+            open={printOpen}
+            onOpenChange={setPrintOpen}
+            image={viewer.image}
+          />
         </>
       )}
       <BatchResizeDialog open={batchOpen} onOpenChange={setBatchOpen} />
+      <BatchProcessDialog
+        open={batchProcessOpen}
+        onOpenChange={setBatchProcessOpen}
+        mode={batchProcessMode}
+        filePaths={batchProcessFiles}
+        sourceDir={folderBrowserDir || folderPath}
+        onComplete={refreshFolderBrowser}
+      />
+      <UpdateDialog
+        open={updateOpen}
+        onOpenChange={setUpdateOpen}
+        update={updateInfo}
+        onOpenRelease={handleOpenUpdateRelease}
+      />
 
       {/* Capture dialogs */}
       <WindowPicker
         open={windowPickerOpen}
         onOpenChange={setWindowPickerOpen}
         onCapture={handleCaptureWindow}
+      />
+      <ScreenPicker
+        open={screenPickerOpen}
+        onOpenChange={setScreenPickerOpen}
+        onSelect={handleScreenSelected}
       />
       {rectCaptureData && (
         <RectangleCapture

@@ -50,7 +50,7 @@ export function WindowPicker({
       <DialogContent style={{ maxWidth: 720, maxHeight: '80vh' }}>
         <DialogHeader>
           <DialogTitle>창 캡쳐</DialogTitle>
-          <DialogDescription>캡쳐할 창을 선택하세요</DialogDescription>
+          <DialogDescription>캡쳐할 프로그램 창을 선택하세요</DialogDescription>
         </DialogHeader>
 
         {loading ? (
