@@ -13,8 +13,9 @@ import {
 } from '../image-formats'
 
 export function registerImageIOHandlers(): void {
-  ipcMain.handle('dialog:openFile', async () => {
+  ipcMain.handle('dialog:openFile', async (_e, defaultPath?: string) => {
     const result = await dialog.showOpenDialog({
+      defaultPath: defaultPath || undefined,
       filters: [IMAGE_FILTER],
       properties: ['openFile']
     })

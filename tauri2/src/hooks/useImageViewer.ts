@@ -75,11 +75,11 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
   }, [saveLastDir, updateFolderImages])
 
   const openFile = useCallback(async () => {
-    const filePath = await openFileDialog()
+    const filePath = await openFileDialog(lastDir || undefined)
     if (filePath) {
       await loadImage(filePath)
     }
-  }, [loadImage])
+  }, [lastDir, loadImage])
 
   const navigateImage = useCallback(
     async (index: number) => {

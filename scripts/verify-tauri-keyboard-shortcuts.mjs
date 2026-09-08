@@ -93,7 +93,7 @@ dispatchKeyDown({
   preventDefault: () => calls.push('preventedFromInput')
 })
 
-assert.deepEqual(calls, ['printImage'], 'Ctrl+P should not trigger while typing in inputs')
+assert.deepEqual(calls, ['printImage', 'preventedFromInput', 'printImage'], 'Ctrl+P should always open image print and suppress browser printing')
 
 cleanup()
 

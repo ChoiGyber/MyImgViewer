@@ -23,6 +23,7 @@ import {
   PRINT_PAPER_SIZES,
   PRINT_ROTATIONS,
   PRINT_SCALE_MODES,
+  getPrintGeometry,
   getPrintPaperSize,
   printImage,
   type PrintOptions,
@@ -38,13 +39,22 @@ interface PrintDialogProps {
 }
 
 const compactActionButtonStyle: React.CSSProperties = {
-  height: 30,
-  minHeight: 30,
-  paddingLeft: 5,
-  paddingRight: 5,
-  paddingTop: 2,
-  paddingBottom: 2,
-  lineHeight: 1.1
+  height: 36,
+  minHeight: 36,
+  minWidth: 84,
+  paddingLeft: 12,
+  paddingRight: 12,
+  paddingTop: 6,
+  paddingBottom: 6,
+  lineHeight: 1.2,
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+  cursor: 'pointer'
+}
+
+const printActionButtonStyle: React.CSSProperties = {
+  ...compactActionButtonStyle,
+  minWidth: 172
 }
 
 const cancelActionButtonStyle: React.CSSProperties = {
@@ -56,16 +66,21 @@ const cancelActionButtonStyle: React.CSSProperties = {
 
 export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): React.JSX.Element {
   const [paperSize, setPaperSize] = useState<PrintPaperSize>(DEFAULT_PRINT_OPTIONS.paperSize)
+  const [orientation, setOrientation] = useState<PrintOptions['orientation']>(DEFAULT_PRINT_OPTIONS.orientation)
   const [rotation, setRotation] = useState<PrintRotation>(DEFAULT_PRINT_OPTIONS.rotation)
   const [scaleMode, setScaleMode] = useState<PrintScaleMode>(DEFAULT_PRINT_OPTIONS.scaleMode)
   const [copies, setCopies] = useState(DEFAULT_PRINT_OPTIONS.copies)
   const [printing, setPrinting] = useState(false)
   const selectedPaper = getPrintPaperSize(paperSize)
-  const paperAspectRatio = `${selectedPaper.widthMm} / ${selectedPaper.heightMm}`
+  const paperAspectRatio = orientation === 'landscape'
+    ? `${selectedPaper.heightMm} / ${selectedPaper.widthMm}`
+    : `${selectedPaper.widthMm} / ${selectedPaper.heightMm}`
+  const previewGeometry = getPrintGeometry(image, { paperSize, orientation, rotation, scaleMode })
 
   useEffect(() => {
     if (!open) return
     setPaperSize(DEFAULT_PRINT_OPTIONS.paperSize)
+    setOrientation(DEFAULT_PRINT_OPTIONS.orientation)
     setRotation(DEFAULT_PRINT_OPTIONS.rotation)
     setScaleMode(DEFAULT_PRINT_OPTIONS.scaleMode)
     setCopies(DEFAULT_PRINT_OPTIONS.copies)
@@ -77,6 +92,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
       rotation,
       scaleMode,
       paperSize,
+      orientation,
       copies
     }
     setPrinting(true)
@@ -86,7 +102,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
     } finally {
       setPrinting(false)
     }
-  }, [image, rotation, scaleMode, paperSize, copies, onOpenChange])
+  }, [image, rotation, scaleMode, paperSize, orientation, copies, onOpenChange])
 
   return (
     <Dialog open={open} onOpenChange={(next) => !printing && onOpenChange(next)}>
@@ -119,6 +135,21 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
                   {item.label}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+
+          <Label>방향</Label>
+          <Select
+            value={orientation}
+            onValueChange={(value) => setOrientation(value as PrintOptions['orientation'])}
+            disabled={printing}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="portrait">세로</SelectItem>
+              <SelectItem value="landscape">가로</SelectItem>
             </SelectContent>
           </Select>
 
@@ -204,11 +235,11 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
               src={image.dataUrl}
               alt={image.fileName}
               style={{
-                maxWidth: scaleMode === 'actualSize' ? '65%' : '100%',
-                maxHeight: scaleMode === 'actualSize' ? '65%' : '100%',
-                width: scaleMode === 'fillPaper' ? '100%' : 'auto',
-                height: scaleMode === 'fillPaper' ? '100%' : 'auto',
-                objectFit: scaleMode === 'fillPaper' ? 'fill' : 'contain',
+                width: `${(previewGeometry.imageWidth / previewGeometry.pageWidth) * 100}%`,
+                height: `${(previewGeometry.imageHeight / previewGeometry.pageHeight) * 100}%`,
+                maxWidth: 'none',
+                maxHeight: 'none',
+                objectFit: 'fill',
                 transform: `rotate(${rotation}deg)`,
                 transformOrigin: 'center center'
               }}
@@ -226,7 +257,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
           >
             취소
           </Button>
-          <Button onClick={handlePrint} disabled={printing} style={compactActionButtonStyle}>
+          <Button onClick={handlePrint} disabled={printing} style={printActionButtonStyle}>
             <Printer className="h-4 w-4" />
             {printing ? '준비 중...' : '프린트'}
           </Button>

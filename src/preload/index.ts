@@ -5,7 +5,7 @@ export type Api = typeof api
 
 const api = {
   // Dialogs
-  openFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFile'),
+  openFile: (defaultPath?: string): Promise<string | null> => ipcRenderer.invoke('dialog:openFile', defaultPath),
   openFiles: (): Promise<string[]> => ipcRenderer.invoke('dialog:openFiles'),
   openFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFolder'),
   saveFile: (

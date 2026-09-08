@@ -8,8 +8,9 @@ import { checkGitHubUpdate } from './update'
 import type { UpdateInfo } from './types'
 
 // Dialog wrappers
-export async function openFileDialog(): Promise<string | null> {
+export async function openFileDialog(defaultPath?: string): Promise<string | null> {
   const result = await openDialog({
+    defaultPath,
     filters: [IMAGE_FILTER],
     multiple: false
   })

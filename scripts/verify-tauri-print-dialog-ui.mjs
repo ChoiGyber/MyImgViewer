@@ -114,17 +114,17 @@ function assertActionButtonHasHorizontalPadding(label) {
   const attributes = getActionButtonAttributes(label)
   assert.match(
     attributes,
-    /style="[^"]*padding-left:5px[^"]*padding-right:5px/,
-    `"${label}" button content should have 5px horizontal padding`
+    /style="[^"]*padding-left:12px[^"]*padding-right:12px/,
+    `"${label}" button content should have 12px horizontal padding`
   )
 }
 
 function assertActionButtonIsCompact(label) {
   const style = getStyleAttribute(getActionButtonAttributes(label))
-  assert.match(style, /height:30px/, `"${label}" button should use compact height`)
-  assert.match(style, /min-height:30px/, `"${label}" button should keep compact minimum height`)
-  assert.match(style, /padding-top:2px/, `"${label}" button should reduce top padding`)
-  assert.match(style, /padding-bottom:2px/, `"${label}" button should reduce bottom padding`)
+  assert.match(style, /height:36px/, `"${label}" button should have a reliable click height`)
+  assert.match(style, /min-height:36px/, `"${label}" button should keep a reliable minimum height`)
+  assert.match(style, /padding-top:6px/, `"${label}" button should have readable vertical padding`)
+  assert.match(style, /padding-bottom:6px/, `"${label}" button should have readable vertical padding`)
 }
 
 function assertCancelButtonIsVisibleOnDarkBackground() {

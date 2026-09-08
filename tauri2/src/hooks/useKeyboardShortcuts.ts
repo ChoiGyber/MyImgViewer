@@ -17,7 +17,14 @@ interface ShortcutActions {
 export function useKeyboardShortcuts(actions: ShortcutActions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
-      // Don't trigger shortcuts when typing in input fields
+      // Always intercept printing so focused inputs cannot print the application UI.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault()
+        if (!e.repeat) actions.printImage()
+        return
+      }
+
+      // Don't trigger other shortcuts when typing in input fields
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
 
       if (e.ctrlKey && e.key === 'z') {
@@ -29,9 +36,7 @@ export function useKeyboardShortcuts(actions: ShortcutActions): void {
       } else if (e.ctrlKey && e.key === 'o') {
         e.preventDefault()
         actions.openFile()
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault()
-        actions.printImage()
+
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault()
         actions.nextImage()

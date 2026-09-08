@@ -35,7 +35,7 @@ const image = {
   height: 400
 }
 
-for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
+for (const filePath of ['src/renderer/src/lib/print-layout.ts', 'tauri2/src/lib/print-layout.ts']) {
   const mod = loadTsModule(filePath)
   assertJsonEqual(
     mod.normalizePrintOptions({
@@ -44,7 +44,7 @@ for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
       copies: 0,
       paperSize: 'bad'
     }),
-    { rotation: 0, scaleMode: 'fitRatio', paperSize: 'a4', copies: 1 },
+    { rotation: 0, scaleMode: 'fitRatio', paperSize: 'a4', orientation: 'portrait', copies: 1 },
     `${filePath}: invalid print options should fall back to safe defaults`
   )
   assertJsonEqual(
@@ -54,7 +54,7 @@ for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
       paperSize: 'letter',
       copies: 120
     }),
-    { rotation: 270, scaleMode: 'actualSize', paperSize: 'letter', copies: 99 },
+    { rotation: 270, scaleMode: 'actualSize', paperSize: 'letter', orientation: 'portrait', copies: 99 },
     `${filePath}: copies should be clamped and valid options preserved`
   )
   assert.equal(
@@ -88,11 +88,11 @@ for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
     `${filePath}: paper frame should wrap the printed image`
   )
   assert.ok(fitHtml.includes('rotate(90deg)'), `${filePath}: rotation should be applied`)
-  assert.ok(
-    fitHtml.includes('object-fit: contain'),
-    `${filePath}: fitRatio should preserve aspect ratio`
-  )
+  assert.ok(fitHtml.includes('width: 215.9mm'), `${filePath}: fitRatio should use calculated physical geometry`)
   assert.ok(fitHtml.includes('print &lt;sample&gt;.png'), `${filePath}: filename should be escaped`)
+
+  const coverHtml = mod.buildPrintHtml(image, { scaleMode: 'cover', paperSize: 'a4', copies: 1 })
+  assert.ok(coverHtml.includes('object-fit: fill'), `${filePath}: cover should use a clipped, ratio-preserving geometry`)
 
   const fillHtml = mod.buildPrintHtml(image, {
     rotation: 0,
@@ -109,12 +109,12 @@ for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
     copies: 1
   })
   assert.ok(
-    actualHtml.includes('width: 600px'),
-    `${filePath}: actual size should use image pixel width`
+    actualHtml.includes('width: 158.75mm'),
+    `${filePath}: actual size should convert image pixels to physical size`
   )
   assert.ok(
-    actualHtml.includes('height: 400px'),
-    `${filePath}: actual size should use image pixel height`
+    actualHtml.includes('height: 105.83333333333333mm'),
+    `${filePath}: actual size should convert image pixels to physical size`
   )
 }
 
