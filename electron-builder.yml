@@ -113,3 +113,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: true
 compression: maximum
+publish:
+  provider: github
+  owner: ChoiGyber
+  repo: MyImgViewer

@@ -41,7 +41,8 @@ import {
   enterFullscreen,
   exitFullscreen,
   checkForUpdates,
-  openUpdateRelease
+  openUpdateRelease,
+  installAvailableUpdate
 } from '@/lib/api'
 import type { UpdateInfo } from '@/lib/types'
 
@@ -334,6 +335,18 @@ function App(): React.JSX.Element {
     await openUpdateRelease(updateInfo.releaseUrl)
   }, [updateInfo])
 
+  const handleInstallUpdate = useCallback(async () => {
+    try {
+      const installed = await installAvailableUpdate()
+      if (!installed) {
+        setUpdateInfo(null)
+        setUpdateOpen(false)
+      }
+    } catch (err) {
+      alert(`업데이트 설치 실패: ${typeof err === 'string' ? err : (err as Error).message}`)
+    }
+  }, [])
+
   const [folderRefreshKey, setFolderRefreshKey] = useState(0)
   const refreshFolderBrowser = useCallback(() => setFolderRefreshKey((k) => k + 1), [])
 
@@ -591,6 +604,7 @@ function App(): React.JSX.Element {
         onOpenChange={setUpdateOpen}
         update={updateInfo}
         onOpenRelease={handleOpenUpdateRelease}
+        onInstallUpdate={updateInfo?.canInstall ? handleInstallUpdate : undefined}
       />
 
       <WindowPicker

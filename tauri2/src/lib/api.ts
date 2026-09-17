@@ -3,9 +3,13 @@ import { getVersion } from '@tauri-apps/api/app'
 import { open as openDialog, save } from '@tauri-apps/plugin-dialog'
 import { open as openExternal } from '@tauri-apps/plugin-shell'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check as checkTauriUpdate } from '@tauri-apps/plugin-updater'
 import { IMAGE_FILTER } from './constants'
 import { checkGitHubUpdate } from './update'
 import type { UpdateInfo } from './types'
+
+const GITHUB_RELEASES_URL = 'https://github.com/ChoiGyber/MyImgViewer/releases'
 
 // Dialog wrappers
 export async function openFileDialog(defaultPath?: string): Promise<string | null> {
@@ -188,9 +192,37 @@ export async function getStartupFile() {
 }
 
 export async function checkForUpdates(): Promise<UpdateInfo | null> {
-  return checkGitHubUpdate(await getVersion())
+  const currentVersion = await getVersion()
+
+  try {
+    const update = await checkTauriUpdate()
+    if (update) {
+      return {
+        currentVersion,
+        latestVersion: update.version,
+        releaseName: `MyImgViewer ${update.version}`,
+        releaseNotes: update.body?.trim() || '릴리즈 노트가 없습니다.',
+        releaseUrl: GITHUB_RELEASES_URL,
+        publishedAt: update.date ?? null,
+        canInstall: true
+      }
+    }
+  } catch (err) {
+    console.warn('[update] Tauri updater check failed; falling back to GitHub release API', err)
+  }
+
+  return checkGitHubUpdate(currentVersion)
 }
 
 export async function openUpdateRelease(releaseUrl: string): Promise<void> {
   await openExternal(releaseUrl)
+}
+
+export async function installAvailableUpdate(): Promise<boolean> {
+  const update = await checkTauriUpdate()
+  if (!update) return false
+
+  await update.downloadAndInstall()
+  await relaunch()
+  return true
 }

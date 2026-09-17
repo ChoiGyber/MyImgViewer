@@ -29,6 +29,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
@@ -62,5 +63,13 @@
       { "ext": ["exr"], "mimeType": "image/x-exr", "description": "OpenEXR Image", "role": "Viewer" },
       { "ext": ["ff", "farbfeld"], "mimeType": "application/octet-stream", "description": "Farbfeld Image", "role": "Viewer" }
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "UldTU3k5My9zWmhhYy9GL0s0ZU9aWm5NVkVIZG1OMzJrR21yTjQ1by9rclNpYVpORWZUdGdXMkE=",
+      "endpoints": [
+        "https://github.com/ChoiGyber/MyImgViewer/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

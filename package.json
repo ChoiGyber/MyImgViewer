@@ -13,6 +13,8 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "verify:file-associations": "node scripts/verify-file-associations.mjs",
     "verify:update-logic": "node scripts/verify-update-logic.mjs",
+    "verify:auto-update-config": "node scripts/verify-auto-update-config.mjs",
+    "release:tauri-latest-json": "node scripts/generate-tauri-latest-json.mjs",
     "verify:heic-conversion": "node scripts/verify-heic-conversion-pipeline.mjs",
     "verify:folder-batch": "node scripts/verify-folder-batch-actions.mjs",
     "verify:print-layout": "node scripts/verify-print-layout.mjs",
@@ -27,6 +29,7 @@
     "build:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
+    "electron-updater": "^6.8.9",
     "heic-convert": "^2.1.0",
     "sharp": "^0.33.2"
   },

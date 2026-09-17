@@ -7,7 +7,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { ExternalLink } from 'lucide-react'
+import { Download, ExternalLink } from 'lucide-react'
 import type { UpdateInfo } from '@/lib/types'
 
 interface UpdateDialogProps {
@@ -15,13 +15,15 @@ interface UpdateDialogProps {
   onOpenChange: (open: boolean) => void
   update: UpdateInfo | null
   onOpenRelease: () => void
+  onInstallUpdate?: () => void
 }
 
 export function UpdateDialog({
   open,
   onOpenChange,
   update,
-  onOpenRelease
+  onOpenRelease,
+  onInstallUpdate
 }: UpdateDialogProps): React.JSX.Element | null {
   if (!update) return null
 
@@ -63,6 +65,12 @@ export function UpdateDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             나중에
           </Button>
+          {onInstallUpdate && (
+            <Button onClick={onInstallUpdate}>
+              <Download className="h-4 w-4" />
+              업데이트 설치
+            </Button>
+          )}
           <Button onClick={onOpenRelease}>
             <ExternalLink className="h-4 w-4" />
             다운로드 페이지 열기

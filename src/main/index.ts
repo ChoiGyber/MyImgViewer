@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { registerAllHandlers } from './ipc'
 import { isImageFile } from './image-formats'
+import { startAutoUpdater } from './auto-updater'
 
 // Set process name for task manager
 app.setName('MyImgViewer')
@@ -56,6 +57,7 @@ app.whenReady().then(() => {
 
   registerAllHandlers()
   createWindow()
+  startAutoUpdater()
 
   // Handle file passed via command line on first launch
   const filePath = findImageArg(process.argv)

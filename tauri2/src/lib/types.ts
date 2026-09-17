@@ -57,4 +57,5 @@ export interface UpdateInfo {
   releaseNotes: string
   releaseUrl: string
   publishedAt: string | null
+  canInstall?: boolean
 }
