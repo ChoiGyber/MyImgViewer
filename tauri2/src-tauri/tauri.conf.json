@@ -66,7 +66,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "UldTU3k5My9zWmhhYy9GL0s0ZU9aWm5NVkVIZG1OMzJrR21yTjQ1by9rclNpYVpORWZUdGdXMkE=",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDczNUE5OEIxRkZERENCOTIKUldTU3k5My9zWmhhYy9GL0s0ZU9aWm5NVkVIZG1OMzJrR21yTjQ1by9rclNpYVpORWZUdGdXMkEK",
       "endpoints": [
         "https://github.com/ChoiGyber/MyImgViewer/releases/latest/download/latest.json"
       ]

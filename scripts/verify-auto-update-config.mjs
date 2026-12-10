@@ -63,12 +63,14 @@ assert.deepEqual(
   ['https://github.com/ChoiGyber/MyImgViewer/releases/latest/download/latest.json'],
   'Tauri updater should read latest.json from GitHub releases'
 )
+// tauri-plugin-updater hands the decoded text to minisign-verify, which requires the full
+// key file: an "untrusted comment:" line followed by the key line.
 assert.ok(
   typeof tauriConfig.plugins?.updater?.pubkey === 'string' &&
-    /^RW[A-Za-z0-9+/=]{40,}$/.test(
+    /^untrusted comment: [^\n]*\nRW[A-Za-z0-9+/=]{40,}\n?$/.test(
       Buffer.from(tauriConfig.plugins.updater.pubkey, 'base64').toString('utf8')
     ),
-  'Tauri updater should have the base64-encoded minisign public key in tauri.conf.json'
+  'Tauri updater pubkey should be the base64 of the whole minisign .pub file (comment line + key line)'
 )
 assert.match(
   tauriLib,
