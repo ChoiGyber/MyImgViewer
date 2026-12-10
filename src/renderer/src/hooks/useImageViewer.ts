@@ -1,10 +1,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import type { ImageInfo, FolderImages } from '@/lib/types'
+import { getParentDir } from '@/lib/utils'
+import { type ViewMode, VIEW_MODE_STORAGE_KEY, parseViewMode } from '@/lib/view-scale'
 
 interface ImageViewerState {
   image: ImageInfo | null
   folderImages: FolderImages | null
   zoom: number
+  viewMode: ViewMode
   loading: boolean
   error: string | null
   lastDir: string
@@ -16,6 +19,7 @@ interface ImageViewerActions {
   nextImage: () => Promise<void>
   prevImage: () => Promise<void>
   setZoom: (zoom: number) => void
+  setViewMode: (mode: ViewMode) => void
   zoomIn: () => void
   zoomOut: () => void
   resetZoom: () => void
@@ -23,16 +27,13 @@ interface ImageViewerActions {
   clearImage: () => void
 }
 
-function extractDir(filePath: string): string {
-  const normalized = filePath.replace(/\\/g, '/')
-  const lastSlash = normalized.lastIndexOf('/')
-  return lastSlash >= 0 ? filePath.substring(0, lastSlash) : ''
-}
-
 export function useImageViewer(): ImageViewerState & ImageViewerActions {
   const [image, setImage] = useState<ImageInfo | null>(null)
   const [folderImages, setFolderImages] = useState<FolderImages | null>(null)
   const [zoom, setZoom] = useState(100)
+  const [viewMode, setViewModeState] = useState<ViewMode>(() =>
+    parseViewMode(localStorage.getItem(VIEW_MODE_STORAGE_KEY))
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastDir, setLastDir] = useState(() => localStorage.getItem('lastDir') || '')
@@ -60,7 +61,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
       setImage(info)
       setZoom(100)
 
-      const dir = extractDir(filePath)
+      const dir = getParentDir(filePath)
       if (dir) saveLastDir(dir)
 
       const folder = await window.api.getImages(filePath)
@@ -134,9 +135,15 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     setZoom(100)
   }, [])
 
+  const setViewMode = useCallback((mode: ViewMode) => {
+    setViewModeState(mode)
+    localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode)
+    setZoom(100)
+  }, [])
+
   const reloadCurrent = useCallback(async (): Promise<{ fallbackDir?: string }> => {
     if (!image) return {}
-    const dir = extractDir(image.filePath)
+    const dir = getParentDir(image.filePath)
     try {
       // Check if the file still exists before full reload
       await window.api.loadImage(image.filePath)
@@ -169,6 +176,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     image,
     folderImages,
     zoom,
+    viewMode,
     loading,
     error,
     lastDir,
@@ -177,6 +185,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     nextImage,
     prevImage,
     setZoom,
+    setViewMode,
     zoomIn,
     zoomOut,
     resetZoom,

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, clipboard } from 'electron'
 import type { UpdateInfo } from '../main/update-info'
 
 export type Api = typeof api
@@ -46,6 +46,9 @@ const api = {
     ipcRenderer.invoke('image:copyToClipboard', filePath),
   deleteImage: (filePath: string): Promise<{ success: boolean }> =>
     ipcRenderer.invoke('image:delete', filePath),
+  copyText: (text: string): void => clipboard.writeText(text),
+  startImageDrag: (filePath: string, iconDataUrl: string): void =>
+    ipcRenderer.send('image:startDrag', filePath, iconDataUrl),
 
   // Image processing
   convert: (options: {

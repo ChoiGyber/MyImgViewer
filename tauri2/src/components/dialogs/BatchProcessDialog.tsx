@@ -397,7 +397,7 @@ export function BatchProcessDialog({
                 onChange={(e) => setSubfolderName(e.target.value)}
                 placeholder="폴더 이름"
                 disabled={isProcessing}
-                style={{ marginLeft: 24 }}
+                className="ml-6 w-auto"
               />
             )}
             <label

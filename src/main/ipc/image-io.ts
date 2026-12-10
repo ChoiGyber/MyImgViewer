@@ -1,4 +1,4 @@
-import { ipcMain, dialog } from 'electron'
+import { ipcMain, dialog, nativeImage } from 'electron'
 import sharp from 'sharp'
 import heicConvert from 'heic-convert'
 import * as path from 'path'
@@ -47,6 +47,12 @@ export function registerImageIOHandlers(): void {
     })
     if (result.canceled || !result.filePath) return null
     return result.filePath
+  })
+
+  ipcMain.on('image:startDrag', (e, filePath: string, iconDataUrl: string) => {
+    const normalizedPath = path.normalize(filePath)
+    if (!fs.existsSync(normalizedPath)) return
+    e.sender.startDrag({ file: normalizedPath, icon: nativeImage.createFromDataURL(iconDataUrl) })
   })
 
   ipcMain.handle('image:load', async (_e, filePath: string) => {

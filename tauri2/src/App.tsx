@@ -27,6 +27,7 @@ import {
   imageResize,
   imageLoad,
   imageCopyToClipboard,
+  imageStartDrag,
   imageDelete,
   historyBeforeEdit,
   historyUndo,
@@ -266,6 +267,18 @@ function App(): React.JSX.Element {
     }
   }, [viewer.image])
 
+  const handleDragOut = useCallback(
+    async (iconDataUrl: string) => {
+      if (!viewer.image) return
+      try {
+        await imageStartDrag(viewer.image.filePath, iconDataUrl)
+      } catch (err) {
+        alert(`드래그 실패: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    },
+    [viewer.image]
+  )
+
   const handleDeleteImage = useCallback(async () => {
     if (!viewer.image) return
     const ok = confirm(`"${viewer.image.fileName}"을(를) 휴지통으로 이동하시겠습니까?`)
@@ -475,6 +488,8 @@ function App(): React.JSX.Element {
             image={viewer.image}
             folderImages={viewer.folderImages}
             zoom={viewer.zoom}
+            viewMode={viewer.viewMode}
+            onViewModeChange={viewer.setViewMode}
             onPrev={viewer.prevImage}
             onNext={viewer.nextImage}
             onZoomIn={viewer.zoomIn}
@@ -487,12 +502,14 @@ function App(): React.JSX.Element {
           <ImageCanvas
             image={viewer.image}
             zoom={viewer.zoom}
+            viewMode={viewer.viewMode}
             onZoomChange={viewer.setZoom}
             onDoubleClick={handleDoubleClick}
             onRotateLeft={handleRotateLeft}
             onRotateRight={handleRotateRight}
             onResize={() => setResizeOpen(true)}
             onCopy={handleCopyImage}
+            onDragOut={handleDragOut}
             onDelete={handleDeleteImage}
             onConvert={() => setConvertOpen(true)}
             onPrint={() => setPrintOpen(true)}

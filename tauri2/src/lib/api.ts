@@ -5,6 +5,7 @@ import { open as openExternal } from '@tauri-apps/plugin-shell'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check as checkTauriUpdate } from '@tauri-apps/plugin-updater'
+import { startDrag } from '@crabnebula/tauri-plugin-drag'
 import { IMAGE_FILTER } from './constants'
 import { checkGitHubUpdate } from './update'
 import type { UpdateInfo } from './types'
@@ -72,6 +73,10 @@ export async function imageResize(options: { filePath: string; width?: number; h
 
 export async function imageTransform(options: { filePath: string; rotate?: number; flipH?: boolean; flipV?: boolean; outputPath: string }) {
   return invoke<{ success: boolean; outputPath: string }>('image_transform', { options })
+}
+
+export async function imageStartDrag(filePath: string, iconDataUrl: string) {
+  return startDrag({ item: [filePath], icon: iconDataUrl })
 }
 
 export async function imageCopyToClipboard(filePath: string) {

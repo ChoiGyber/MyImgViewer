@@ -9,11 +9,15 @@ import {
   Copy,
   Trash2,
   Maximize,
-  RefreshCw
+  RefreshCw,
+  Link,
+  FolderOpen
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { folderThumbnails, shellOpenPath } from '@/lib/api'
 import { getFolderBatchLabel, getFolderImagePaths } from '@/lib/folder-batch'
+import { getParentDir } from '@/lib/utils'
+import { copyPathToClipboard } from '@/lib/clipboard'
 
 interface ThumbnailItem {
   filePath: string
@@ -157,12 +161,12 @@ export function FolderBrowser({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, item: ThumbnailItem) => {
-      if (item.type !== 'image') return
+      if (item.type === 'pdf') return
       e.preventDefault()
       e.stopPropagation()
 
-      // If right-clicking a selected item, show batch menu
-      if (selectedFiles.has(item.filePath) && selectedFiles.size > 0) {
+      // If right-clicking a selected image, show batch menu
+      if (item.type === 'image' && selectedFiles.has(item.filePath)) {
         setContextMenu({ x: e.clientX, y: e.clientY, item: null })
       } else {
         // Single item context menu
@@ -301,7 +305,13 @@ export function FolderBrowser({
     { label: '크기 줄이기', icon: Minimize2, action: onResize },
     { label: '포맷 변환', icon: RefreshCw, action: (fp: string) => onBatchAction('convert', [fp]) },
     { label: '복사하기', icon: Copy, action: onCopy },
+    { label: '이미지 경로 복사', icon: Link, action: copyPathToClipboard },
+    { label: '폴더 경로 복사', icon: FolderOpen, action: (fp: string) => copyPathToClipboard(getParentDir(fp)) },
     { label: '삭제', icon: Trash2, action: onDelete, danger: true }
+  ]
+
+  const folderMenuItems = [
+    { label: '폴더 경로 복사', icon: FolderOpen, action: copyPathToClipboard, danger: false }
   ]
 
   const batchMenuItems = [
@@ -326,7 +336,8 @@ export function FolderBrowser({
     if (!contextMenu) return null
 
     const isBatch = contextMenu.item === null
-    const menuList = isBatch ? batchMenuItems : singleMenuItems
+    const itemMenuItems = contextMenu.item?.type === 'folder' ? folderMenuItems : singleMenuItems
+    const menuList = isBatch ? batchMenuItems : itemMenuItems
     const menuHeight = menuList.length * 36 + 8
     const menuWidth = isBatch ? 220 : 160
     const top =
@@ -377,7 +388,7 @@ export function FolderBrowser({
                 {mi.label}
               </button>
             ))
-          : singleMenuItems.map((mi) => (
+          : itemMenuItems.map((mi) => (
               <button
                 key={mi.label}
                 onClick={() => handleMenuAction(mi.action)}

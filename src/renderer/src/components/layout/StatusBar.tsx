@@ -1,12 +1,15 @@
 import { Button } from '@/components/ui/button'
-import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Shrink, Scan } from 'lucide-react'
 import type { ImageInfo, FolderImages } from '@/lib/types'
 import { formatFileSize } from '@/lib/utils'
+import type { ViewMode } from '@/lib/view-scale'
 
 interface StatusBarProps {
   image: ImageInfo | null
   folderImages: FolderImages | null
   zoom: number
+  viewMode: ViewMode
+  onViewModeChange: (mode: ViewMode) => void
   onPrev: () => void
   onNext: () => void
   onZoomIn: () => void
@@ -18,6 +21,8 @@ export function StatusBar({
   image,
   folderImages,
   zoom,
+  viewMode,
+  onViewModeChange,
   onPrev,
   onNext,
   onZoomIn,
@@ -53,6 +58,17 @@ export function StatusBar({
       <div className="flex-1" />
 
       <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 gap-1 px-2 text-xs"
+          aria-pressed={viewMode === 'fit'}
+          title={viewMode === 'fit' ? '원본 크기(고정)로 보기' : '화면에 맞춰 보기'}
+          onClick={() => onViewModeChange(viewMode === 'fit' ? 'actual' : 'fit')}
+        >
+          {viewMode === 'fit' ? <Shrink className="h-3 w-3" /> : <Scan className="h-3 w-3" />}
+          {viewMode === 'fit' ? '화면 맞춤' : '원본 크기'}
+        </Button>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomOut}>
           <ZoomOut className="h-3 w-3" />
         </Button>

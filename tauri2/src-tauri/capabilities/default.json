@@ -21,7 +21,9 @@
     "shell:allow-open",
     "clipboard-manager:default",
     "clipboard-manager:allow-write-image",
+    "clipboard-manager:allow-write-text",
     "clipboard-manager:allow-read-image",
-    "os:default"
+    "os:default",
+    "drag:default"
   ]
 }

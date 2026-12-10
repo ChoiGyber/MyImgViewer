@@ -42,6 +42,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_drag::init())
         .manage(Mutex::new(HistoryState::default()))
         .invoke_handler(tauri::generate_handler![
             get_startup_file,
