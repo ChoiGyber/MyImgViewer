@@ -29,13 +29,13 @@ assert.match(
 )
 assert.equal(
   tauriConfig.bundle?.createUpdaterArtifacts,
-  true,
-  'Tauri should create signed updater artifacts during release builds'
+  false,
+  'Installers should be signed together by scripts/sign-update.mjs, not during each platform build'
 )
 assert.deepEqual(
   tauriConfig.plugins?.updater?.endpoints,
-  ['https://github.com/ChoiGyber/MyImgViewer/releases/latest/download/latest.json'],
-  'Tauri updater should read latest.json from GitHub releases'
+  ['https://github.com/ChoiGyber/MyImgViewer/releases/latest/download/update.json'],
+  'Tauri updater should read update.json; versions up to 2.5.0 read latest.json and trust a lost key'
 )
 // tauri-plugin-updater hands the decoded text to minisign-verify, which requires the full
 // key file: an "untrusted comment:" line followed by the key line.
@@ -77,8 +77,8 @@ assert.match(
   'Tauri update dialog should offer in-app update installation'
 )
 assert.ok(
-  fs.existsSync('scripts/generate-tauri-latest-json.mjs'),
-  'Tauri release tooling should generate latest.json for the updater endpoint'
+  fs.existsSync('scripts/sign-update.mjs'),
+  'Release tooling should sign the installers and write update.json'
 )
 
 const wailsProjectExists = fs.existsSync('wails.json')

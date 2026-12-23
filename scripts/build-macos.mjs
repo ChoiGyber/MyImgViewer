@@ -1,4 +1,4 @@
-// 서명용 Mac에서 macOS DMG를 빌드·서명·공증하고 dist/<버전>/ 으로 가져온다.
+// 서명용 Mac에서 macOS DMG와 자동 업데이트용 앱 묶음을 빌드·서명·공증하고 dist/<버전>/ 으로 가져온다.
 // 접속 정보는 저장소에 넣지 않고 .mac-build.env(gitignore) 또는 환경 변수로 받는다.
 //   MAC_BUILD_HOST=<user@host>  MAC_NOTARY_PROFILE=<notarytool 키체인 프로필>
 import fs from 'node:fs'
@@ -19,11 +19,11 @@ if (!host || !profile) {
 }
 
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'tauri2/package.json'), 'utf8'))
-const name = `MyImgViewer_${version}_universal.dmg`
+const names = [`MyImgViewer_${version}_universal.dmg`, `MyImgViewer_${version}_universal.app.tar.gz`]
 const outDir = path.resolve(process.argv[2] ?? path.join(root, 'dist', version))
-const target = path.join(outDir, name)
-if (fs.existsSync(target)) {
-  console.error(`이미 있는 파일을 덮어쓰지 않습니다: ${target}`)
+const existing = names.map((name) => path.join(outDir, name)).find((file) => fs.existsSync(file))
+if (existing) {
+  console.error(`이미 있는 파일을 덮어쓰지 않습니다: ${existing}`)
   process.exit(1)
 }
 
@@ -73,13 +73,15 @@ grep -vE '^ *(Compiling|Downloading|Downloaded) ' build.log | tail -30; echo "ex
   console.log(log)
   if (!log.endsWith('exit=0')) throw new Error(`Mac 빌드에 실패했습니다. 전체 로그: ~/${work}/build.log`)
 
-  run('scp', ['-q', '-o', 'BatchMode=yes', `${host}:${work}/out/${name}`, '.'], { cwd: temp })
-  const hash = createHash('sha256').update(fs.readFileSync(path.join(temp, name))).digest('hex')
-  const remote = ssh(`shasum -a 256 ~/${work}/out/${name}`).split(' ')[0]
-  if (hash !== remote) throw new Error('내려받은 DMG가 Mac의 원본과 다릅니다.')
   fs.mkdirSync(outDir, { recursive: true })
-  fs.copyFileSync(path.join(temp, name), target)
-  console.log(`완료: ${target}\nSHA-256 ${hash}`)
+  for (const name of names) {
+    run('scp', ['-q', '-o', 'BatchMode=yes', `${host}:${work}/out/${name}`, '.'], { cwd: temp })
+    const hash = createHash('sha256').update(fs.readFileSync(path.join(temp, name))).digest('hex')
+    const remote = ssh(`shasum -a 256 ~/${work}/out/${name}`).split(' ')[0]
+    if (hash !== remote) throw new Error(`내려받은 파일이 Mac의 원본과 다릅니다: ${name}`)
+    fs.copyFileSync(path.join(temp, name), path.join(outDir, name))
+    console.log(`완료: ${path.join(outDir, name)}\nSHA-256 ${hash}`)
+  }
 } finally {
   fs.rmSync(temp, { recursive: true, force: true })
 }

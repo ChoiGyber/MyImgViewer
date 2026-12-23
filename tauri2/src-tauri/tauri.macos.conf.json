@@ -1,7 +1,6 @@
 {
   "bundle": {
     "targets": ["dmg"],
-    "createUpdaterArtifacts": false,
     "macOS": {
       "minimumSystemVersion": "13.3",
       "signingIdentity": "-"

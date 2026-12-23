@@ -1,7 +1,7 @@
 {
   "name": "myimgviewer",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "MyImgViewer",
   "author": "",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "verify:update-logic": "node scripts/verify-update-logic.mjs",
     "verify:auto-update-config": "node scripts/verify-auto-update-config.mjs",
     "build:macos": "node scripts/build-macos.mjs",
-    "release:tauri-latest-json": "node scripts/generate-tauri-latest-json.mjs",
+    "release:sign-update": "node scripts/sign-update.mjs",
     "verify:folder-batch": "node scripts/verify-folder-batch-actions.mjs",
     "verify:print-layout": "node scripts/verify-print-layout.mjs",
     "verify:i18n": "node scripts/verify-i18n.mjs",

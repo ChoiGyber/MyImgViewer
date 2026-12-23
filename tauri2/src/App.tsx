@@ -422,15 +422,21 @@ function App(): React.JSX.Element {
     await openUpdateRelease(updateInfo.releaseUrl)
   }, [updateInfo])
 
+  const [updateInstalling, setUpdateInstalling] = useState(false)
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const handleInstallUpdate = useCallback(async () => {
+    setUpdateInstalling(true)
+    setUpdateProgress(null)
     try {
-      const installed = await installAvailableUpdate()
+      const installed = await installAvailableUpdate(setUpdateProgress)
       if (!installed) {
         setUpdateInfo(null)
         setUpdateOpen(false)
       }
     } catch (err) {
       alert(t('업데이트 설치 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
+    } finally {
+      setUpdateInstalling(false)
     }
   }, [])
 
@@ -707,6 +713,8 @@ function App(): React.JSX.Element {
         update={updateInfo}
         onOpenRelease={handleOpenUpdateRelease}
         onInstallUpdate={updateInfo?.canInstall ? handleInstallUpdate : undefined}
+        installing={updateInstalling}
+        progress={updateProgress}
       />
 
       <WindowPicker

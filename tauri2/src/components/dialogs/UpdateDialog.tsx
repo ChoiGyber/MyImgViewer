@@ -17,6 +17,8 @@ interface UpdateDialogProps {
   update: UpdateInfo | null
   onOpenRelease: () => void
   onInstallUpdate?: () => void
+  installing: boolean
+  progress: number | null
 }
 
 export function UpdateDialog({
@@ -24,7 +26,9 @@ export function UpdateDialog({
   onOpenChange,
   update,
   onOpenRelease,
-  onInstallUpdate
+  onInstallUpdate,
+  installing,
+  progress
 }: UpdateDialogProps): React.JSX.Element | null {
   if (!update) return null
 
@@ -67,9 +71,13 @@ export function UpdateDialog({
             {t('나중에')}
           </Button>
           {onInstallUpdate && (
-            <Button onClick={onInstallUpdate}>
+            <Button onClick={onInstallUpdate} disabled={installing}>
               <Download className="h-4 w-4" />
-              {t('업데이트 설치')}
+              {!installing
+                ? t('업데이트 설치')
+                : progress === null || progress === 100
+                  ? t('설치 준비 중...')
+                  : t('내려받는 중 {percent}%', { percent: progress })}
             </Button>
           )}
           <Button onClick={onOpenRelease}>

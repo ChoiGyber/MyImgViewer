@@ -50,4 +50,14 @@ xcrun notarytool submit "$dmg" --keychain-profile "$PROFILE" --wait
 xcrun stapler staple "$dmg"
 xcrun stapler validate "$dmg"
 spctl -a -vv -t open --context context:primary-signature "$dmg"
+
+# 자동 업데이트용: 공증된 앱을 꺼내 스테이플한 뒤 묶는다. 서명은 비밀 키가 있는 PC에서 한다
+mnt="$WORK/mnt"
+hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mnt" "$dmg"
+rm -rf "$WORK/app" && mkdir "$WORK/app" && cp -R "$mnt/MyImgViewer.app" "$WORK/app/"
+hdiutil detach -quiet "$mnt"; mnt=
+xcrun stapler staple "$WORK/app/MyImgViewer.app"
+spctl -a -vv "$WORK/app/MyImgViewer.app"
+COPYFILE_DISABLE=1 tar -czf "$WORK/out/MyImgViewer_${VERSION}_universal.app.tar.gz" -C "$WORK/app" MyImgViewer.app
+rm -rf "$WORK/app"
 ok=1

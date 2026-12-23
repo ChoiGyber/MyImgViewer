@@ -118,6 +118,8 @@ export const EN = {
   '릴리즈 노트가 없습니다.': 'No release notes.',
   '나중에': 'Later',
   '업데이트 설치': 'Install update',
+  '설치 준비 중...': 'Preparing to install...',
+  '내려받는 중 {percent}%': 'Downloading {percent}%',
   '다운로드 페이지 열기': 'Open download page',
 
   // 폴더

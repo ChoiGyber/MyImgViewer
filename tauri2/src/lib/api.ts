@@ -229,11 +229,21 @@ export async function openUpdateRelease(releaseUrl: string): Promise<void> {
   await openExternal(releaseUrl)
 }
 
-export async function installAvailableUpdate(): Promise<boolean> {
+/** 진행률은 0~100이며, 전체 크기를 모르면 null을 넘긴다. */
+export async function installAvailableUpdate(
+  onProgress: (percent: number | null) => void = () => {}
+): Promise<boolean> {
   const update = await checkTauriUpdate()
   if (!update) return false
 
-  await update.downloadAndInstall()
+  let total = 0
+  let received = 0
+  await update.downloadAndInstall((event) => {
+    if (event.event === 'Started') total = event.data.contentLength ?? 0
+    if (event.event === 'Progress') received += event.data.chunkLength
+    if (event.event === 'Finished') received = total
+    onProgress(total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : null)
+  })
   await relaunch()
   return true
 }
