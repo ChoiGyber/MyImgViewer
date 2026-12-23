@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { Toolbar } from '@/components/layout/Toolbar'
@@ -21,6 +21,7 @@ import { RectangleCapture } from '@/components/capture/RectangleCapture'
 import { useImageViewer } from '@/hooks/useImageViewer'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useTheme } from '@/hooks/useTheme'
+import { captureFixedFrame, parseFixedFrame, type FixedFrame } from '@/lib/view-scale'
 import {
   openFolderDialog,
   imageTransform,
@@ -49,6 +50,8 @@ import type { UpdateInfo } from '@/lib/types'
 
 function App(): React.JSX.Element {
   const viewer = useImageViewer()
+  const imageCanvasRef = useRef<HTMLDivElement | null>(null)
+
   const { isDark, toggle: toggleTheme } = useTheme()
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -72,6 +75,45 @@ function App(): React.JSX.Element {
   } | null>(null)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   const [updateOpen, setUpdateOpen] = useState(false)
+  const [fixedFrame, setFixedFrame] = useState(() => parseFixedFrame(localStorage.getItem('fixedFrame')))
+  const [checkingForUpdates, setCheckingForUpdates] = useState(false)
+  const pendingUpdateCheck = useRef<Promise<UpdateInfo | null> | null>(null)
+
+  const saveFixedFrame = (frame: FixedFrame | null): void => {
+    setFixedFrame(frame)
+    if (frame) localStorage.setItem('fixedFrame', JSON.stringify(frame))
+    else localStorage.removeItem('fixedFrame')
+  }
+
+  const handleZoomLockedChange = (locked: boolean): void => {
+    if (!locked) {
+      viewer.setZoomLocked(false, 100)
+      return
+    }
+
+    const image = imageCanvasRef.current?.querySelector('img')
+    if (!image?.offsetWidth) return
+    const zoom = (image.getBoundingClientRect().width / image.offsetWidth) * 100
+    if (zoom <= 0) return
+    viewer.setZoomLocked(true, Math.min(zoom, 500))
+    if (fixedFrame) saveFixedFrame(null)
+  }
+
+  const handleFrameLockedChange = (locked: boolean): void => {
+    if (!locked) {
+      saveFixedFrame(null)
+      return
+    }
+
+    const canvas = imageCanvasRef.current
+    const image = canvas?.querySelector('img')
+    if (!canvas || !image) return
+    const frame = captureFixedFrame(canvas.getBoundingClientRect(), image.getBoundingClientRect())
+    if (frame) {
+      viewer.setZoomLocked(false, 100)
+      saveFixedFrame(frame)
+    }
+  }
 
   const folderPath = useMemo(() => {
     if (viewer.image) {
@@ -312,9 +354,9 @@ function App(): React.JSX.Element {
       openFile: viewer.openFile,
       nextImage: viewer.nextImage,
       prevImage: viewer.prevImage,
-      zoomIn: viewer.zoomIn,
-      zoomOut: viewer.zoomOut,
-      resetZoom: viewer.resetZoom,
+      zoomIn: () => { if (!fixedFrame) viewer.zoomIn() },
+      zoomOut: () => { if (!fixedFrame) viewer.zoomOut() },
+      resetZoom: () => { if (!fixedFrame) viewer.resetZoom() },
       undo: handleUndo,
       redo: handleRedo,
       deleteImage: handleDeleteImage,
@@ -323,13 +365,22 @@ function App(): React.JSX.Element {
         if (viewer.image) setPrintOpen(true)
       }
     }),
-    [viewer.openFile, viewer.nextImage, viewer.prevImage, viewer.zoomIn, viewer.zoomOut, viewer.resetZoom, handleUndo, handleRedo, handleDeleteImage, handleReload, viewer.image]
+    [fixedFrame, viewer.openFile, viewer.nextImage, viewer.prevImage, viewer.zoomIn, viewer.zoomOut, viewer.resetZoom, handleUndo, handleRedo, handleDeleteImage, handleReload, viewer.image]
   )
   useKeyboardShortcuts(shortcuts)
 
+  const requestUpdateInfo = useCallback((): Promise<UpdateInfo | null> => {
+    if (!pendingUpdateCheck.current) {
+      pendingUpdateCheck.current = checkForUpdates().finally(() => {
+        pendingUpdateCheck.current = null
+      })
+    }
+    return pendingUpdateCheck.current
+  }, [])
+
   useEffect(() => {
     let cancelled = false
-    checkForUpdates()
+    requestUpdateInfo()
       .then((info) => {
         if (cancelled || !info) return
         setUpdateInfo(info)
@@ -341,7 +392,31 @@ function App(): React.JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [requestUpdateInfo])
+
+  const handleCheckForUpdates = useCallback(async () => {
+    if (updateInfo) {
+      setUpdateOpen(true)
+      return
+    }
+    if (checkingForUpdates) return
+
+    setCheckingForUpdates(true)
+    try {
+      const info = await requestUpdateInfo()
+      if (info) {
+        setUpdateInfo(info)
+        setUpdateOpen(true)
+      } else {
+        alert('현재 최신 버전을 사용 중입니다.')
+      }
+    } catch (err) {
+      console.warn('[update] manual check failed', err)
+      alert('업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setCheckingForUpdates(false)
+    }
+  }, [checkingForUpdates, requestUpdateInfo, updateInfo])
 
   const handleOpenUpdateRelease = useCallback(async () => {
     if (!updateInfo) return
@@ -463,7 +538,8 @@ function App(): React.JSX.Element {
             previewOpen={previewOpen}
             onTogglePreview={() => setPreviewOpen((v) => !v)}
             updateAvailable={!!updateInfo}
-            onShowUpdate={() => setUpdateOpen(true)}
+            checkingForUpdates={checkingForUpdates}
+            onCheckForUpdates={handleCheckForUpdates}
           />
         }
         directoryBar={
@@ -489,6 +565,10 @@ function App(): React.JSX.Element {
             folderImages={viewer.folderImages}
             zoom={viewer.zoom}
             viewMode={viewer.viewMode}
+            zoomLocked={viewer.zoomLocked}
+            onZoomLockedChange={handleZoomLockedChange}
+            frameLocked={fixedFrame !== null}
+            onFrameLockedChange={handleFrameLockedChange}
             onViewModeChange={viewer.setViewMode}
             onPrev={viewer.prevImage}
             onNext={viewer.nextImage}
@@ -503,7 +583,11 @@ function App(): React.JSX.Element {
             image={viewer.image}
             zoom={viewer.zoom}
             viewMode={viewer.viewMode}
-            onZoomChange={viewer.setZoom}
+            zoomLocked={viewer.zoomLocked}
+            fixedFrame={fixedFrame}
+            containerRef={imageCanvasRef}
+            onZoomIn={viewer.zoomIn}
+            onZoomOut={viewer.zoomOut}
             onDoubleClick={handleDoubleClick}
             onRotateLeft={handleRotateLeft}
             onRotateRight={handleRotateRight}

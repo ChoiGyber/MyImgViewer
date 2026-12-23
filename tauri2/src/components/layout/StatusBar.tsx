@@ -9,6 +9,10 @@ interface StatusBarProps {
   folderImages: FolderImages | null
   zoom: number
   viewMode: ViewMode
+  zoomLocked: boolean
+  onZoomLockedChange: (locked: boolean) => void
+  frameLocked: boolean
+  onFrameLockedChange: (locked: boolean) => void
   onViewModeChange: (mode: ViewMode) => void
   onPrev: () => void
   onNext: () => void
@@ -22,6 +26,10 @@ export function StatusBar({
   folderImages,
   zoom,
   viewMode,
+  zoomLocked,
+  onZoomLockedChange,
+  frameLocked,
+  onFrameLockedChange,
   onViewModeChange,
   onPrev,
   onNext,
@@ -57,30 +65,58 @@ export function StatusBar({
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <Button
           variant="ghost"
           size="sm"
           className="h-6 gap-1 px-2 text-xs"
           aria-pressed={viewMode === 'fit'}
-          title={viewMode === 'fit' ? '원본 크기(고정)로 보기' : '화면에 맞춰 보기'}
+          disabled={zoomLocked || frameLocked}
+          title={viewMode === 'fit' ? '원본 크기로 보기' : '화면에 맞춰 보기'}
           onClick={() => onViewModeChange(viewMode === 'fit' ? 'actual' : 'fit')}
         >
           {viewMode === 'fit' ? <Shrink className="h-3 w-3" /> : <Scan className="h-3 w-3" />}
           {viewMode === 'fit' ? '화면 맞춤' : '원본 크기'}
         </Button>
-        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomOut}>
+        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomOut} disabled={frameLocked}>
           <ZoomOut className="h-3 w-3" />
         </Button>
         <button
           className="text-xs min-w-[40px] text-center hover:text-foreground cursor-pointer bg-transparent border-none"
           onClick={onResetZoom}
+          disabled={frameLocked}
         >
-          {zoom}%
+          {frameLocked ? '—' : `${zoomLocked ? Number(zoom.toPrecision(4)) : zoom}%`}
         </button>
-        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomIn}>
+        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomIn} disabled={frameLocked}>
           <ZoomIn className="h-3 w-3" />
         </Button>
+        <label
+          className="ml-1 flex items-center gap-1 whitespace-nowrap text-foreground"
+          title="다른 이미지를 열어도 현재 배율을 유지합니다"
+        >
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5 accent-primary"
+            checked={zoomLocked}
+            disabled={!image && !zoomLocked}
+            onChange={(event) => onZoomLockedChange(event.currentTarget.checked)}
+          />
+          배율 고정
+        </label>
+        <label
+          className="ml-1 flex items-center gap-1 whitespace-nowrap text-foreground"
+          title="현재 표시 영역에 다음 이미지를 맞춥니다"
+        >
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5 accent-primary"
+            checked={frameLocked}
+            disabled={!image && !frameLocked}
+            onChange={(event) => onFrameLockedChange(event.currentTarget.checked)}
+          />
+          화면 고정
+        </label>
       </div>
 
       {folderImages && folderImages.files.length > 1 && (

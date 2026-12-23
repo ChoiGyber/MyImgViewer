@@ -3,10 +3,21 @@ import type { ImageInfo, FolderImages } from '@/lib/types'
 import { getParentDir } from '@/lib/utils'
 import { type ViewMode, VIEW_MODE_STORAGE_KEY, parseViewMode } from '@/lib/view-scale'
 
+const LOCKED_ZOOM_STORAGE_KEY = 'lockedZoom'
+const DEFAULT_ZOOM = 100
+const MIN_ZOOM = 10
+const MAX_ZOOM = 500
+const ZOOM_STEP = 10
+
+function isValidZoom(zoom: number): boolean {
+  return Number.isFinite(zoom) && zoom > 0 && zoom <= MAX_ZOOM
+}
+
 interface ImageViewerState {
   image: ImageInfo | null
   folderImages: FolderImages | null
   zoom: number
+  zoomLocked: boolean
   viewMode: ViewMode
   loading: boolean
   error: string | null
@@ -18,7 +29,7 @@ interface ImageViewerActions {
   loadImage: (filePath: string) => Promise<void>
   nextImage: () => Promise<void>
   prevImage: () => Promise<void>
-  setZoom: (zoom: number) => void
+  setZoomLocked: (locked: boolean, displayedZoom: number) => void
   setViewMode: (mode: ViewMode) => void
   zoomIn: () => void
   zoomOut: () => void
@@ -30,13 +41,32 @@ interface ImageViewerActions {
 export function useImageViewer(): ImageViewerState & ImageViewerActions {
   const [image, setImage] = useState<ImageInfo | null>(null)
   const [folderImages, setFolderImages] = useState<FolderImages | null>(null)
-  const [zoom, setZoom] = useState(100)
+  const [{ zoom, zoomLocked }, setZoomState] = useState(() => {
+    const savedZoom = Number(localStorage.getItem(LOCKED_ZOOM_STORAGE_KEY))
+    return isValidZoom(savedZoom)
+      ? { zoom: savedZoom, zoomLocked: true }
+      : { zoom: DEFAULT_ZOOM, zoomLocked: false }
+  })
   const [viewMode, setViewModeState] = useState<ViewMode>(() =>
     parseViewMode(localStorage.getItem(VIEW_MODE_STORAGE_KEY))
   )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastDir, setLastDir] = useState(() => localStorage.getItem('lastDir') || '')
+
+  useEffect(() => {
+    if (zoomLocked) {
+      localStorage.setItem(LOCKED_ZOOM_STORAGE_KEY, String(zoom))
+    } else {
+      localStorage.removeItem(LOCKED_ZOOM_STORAGE_KEY)
+    }
+  }, [zoom, zoomLocked])
+
+  const resetUnlockedZoom = useCallback(() => {
+    setZoomState((current) => current.zoomLocked || current.zoom === DEFAULT_ZOOM
+      ? current
+      : { ...current, zoom: DEFAULT_ZOOM })
+  }, [])
 
   // Refs so navigation reads the latest index even while a previous load is in flight
   const folderImagesRef = useRef<FolderImages | null>(null)
@@ -59,7 +89,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     try {
       const info = await window.api.loadImage(filePath)
       setImage(info)
-      setZoom(100)
+      resetUnlockedZoom()
 
       const dir = getParentDir(filePath)
       if (dir) saveLastDir(dir)
@@ -71,7 +101,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     } finally {
       setLoading(false)
     }
-  }, [saveLastDir, updateFolderImages])
+  }, [resetUnlockedZoom, saveLastDir, updateFolderImages])
 
   const openFile = useCallback(async () => {
     const filePath = await window.api.openFile(lastDir || undefined)
@@ -95,14 +125,14 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
         const info = await window.api.loadImage(filePath)
         if (navRequestRef.current !== requestId) return // superseded by a newer request
         setImage(info)
-        setZoom(100)
+        resetUnlockedZoom()
       } catch (err) {
         if (navRequestRef.current === requestId) setError((err as Error).message)
       } finally {
         if (navRequestRef.current === requestId) setLoading(false)
       }
     },
-    [updateFolderImages]
+    [resetUnlockedZoom, updateFolderImages]
   )
 
   const nextImage = useCallback(async () => {
@@ -123,23 +153,36 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     }
   }, [navigateImage])
 
+  const setZoomLocked = useCallback((locked: boolean, displayedZoom: number) => {
+    if (locked && !isValidZoom(displayedZoom)) return
+    setZoomState((current) => current.zoomLocked === locked
+      ? current
+      : { zoom: locked ? displayedZoom : DEFAULT_ZOOM, zoomLocked: locked })
+  }, [])
+
   const zoomIn = useCallback(() => {
-    setZoom((z) => Math.min(z + 10, 500))
+    setZoomState((current) => ({
+      ...current,
+      zoom: Math.min(current.zoom + ZOOM_STEP, MAX_ZOOM)
+    }))
   }, [])
 
   const zoomOut = useCallback(() => {
-    setZoom((z) => Math.max(z - 10, 10))
+    setZoomState((current) => ({
+      ...current,
+      zoom: Math.max(current.zoom - ZOOM_STEP, Math.min(current.zoom, MIN_ZOOM))
+    }))
   }, [])
 
   const resetZoom = useCallback(() => {
-    setZoom(100)
+    setZoomState((current) => ({ ...current, zoom: DEFAULT_ZOOM }))
   }, [])
 
   const setViewMode = useCallback((mode: ViewMode) => {
     setViewModeState(mode)
     localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode)
-    setZoom(100)
-  }, [])
+    resetUnlockedZoom()
+  }, [resetUnlockedZoom])
 
   const reloadCurrent = useCallback(async (): Promise<{ fallbackDir?: string }> => {
     if (!image) return {}
@@ -153,10 +196,10 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
       // File no longer exists (deleted externally) - return dir for fallback
       setImage(null)
       updateFolderImages(null)
-      setZoom(100)
+      resetUnlockedZoom()
       return { fallbackDir: dir }
     }
-  }, [image, loadImage])
+  }, [image, loadImage, resetUnlockedZoom, updateFolderImages])
 
   // Listen for file:open event (file association)
   useEffect(() => {
@@ -169,13 +212,14 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
   const clearImage = useCallback(() => {
     setImage(null)
     updateFolderImages(null)
-    setZoom(100)
-  }, [updateFolderImages])
+    resetUnlockedZoom()
+  }, [resetUnlockedZoom, updateFolderImages])
 
   return {
     image,
     folderImages,
     zoom,
+    zoomLocked,
     viewMode,
     loading,
     error,
@@ -184,7 +228,7 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     loadImage,
     nextImage,
     prevImage,
-    setZoom,
+    setZoomLocked,
     setViewMode,
     zoomIn,
     zoomOut,

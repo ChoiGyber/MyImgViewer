@@ -42,8 +42,9 @@ interface ToolbarProps {
   onToggleSidebar: () => void
   previewOpen: boolean
   onTogglePreview: () => void
-  updateAvailable?: boolean
-  onShowUpdate?: () => void
+  updateAvailable: boolean
+  checkingForUpdates: boolean
+  onCheckForUpdates: () => void
 }
 
 export function Toolbar({
@@ -64,8 +65,11 @@ export function Toolbar({
   previewOpen,
   onTogglePreview,
   updateAvailable,
-  onShowUpdate
+  checkingForUpdates,
+  onCheckForUpdates
 }: ToolbarProps): React.JSX.Element {
+  const updateLabel = checkingForUpdates ? '업데이트 확인 중' : '업데이트 확인'
+
   return (
     <div className="flex items-center gap-1 py-1.5 pr-4 border-b bg-background" style={{ paddingLeft: 10 }}>
       <Tooltip>
@@ -183,21 +187,25 @@ export function Toolbar({
 
       <div className="flex-1" />
 
-      {updateAvailable && onShowUpdate && (
-        <>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" className="px-2" onClick={onShowUpdate}>
-                <Download className="h-4 w-4" />
-                <ToolbarLabel>업데이트</ToolbarLabel>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>새 버전 변경 내역 보기</TooltipContent>
-          </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant={updateAvailable ? 'outline' : 'ghost'}
+            size="sm"
+            className="px-2"
+            aria-label={updateLabel}
+            aria-busy={checkingForUpdates}
+            disabled={checkingForUpdates}
+            onClick={onCheckForUpdates}
+          >
+            <Download className="h-4 w-4" />
+            <ToolbarLabel>업데이트</ToolbarLabel>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{updateAvailable ? '새 버전 변경 내역 보기' : updateLabel}</TooltipContent>
+      </Tooltip>
 
-          <Separator orientation="vertical" className="h-6 mx-1" />
-        </>
-      )}
+      <Separator orientation="vertical" className="h-6 mx-1" />
 
       <Tooltip>
         <TooltipTrigger asChild>

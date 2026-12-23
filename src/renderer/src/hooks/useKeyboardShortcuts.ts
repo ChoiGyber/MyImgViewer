@@ -25,7 +25,10 @@ export function useKeyboardShortcuts(actions: ShortcutActions): void {
       }
 
       // Don't trigger other shortcuts when typing in input fields
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (
+        (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') ||
+        e.target instanceof HTMLTextAreaElement
+      ) return
 
       if (e.ctrlKey && e.key === 'z') {
         e.preventDefault()

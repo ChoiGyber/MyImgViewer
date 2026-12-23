@@ -47,8 +47,9 @@ const viewer = {
   folderImages: null,
   loading: false,
   error: null,
-  zoom: 1,
-  setZoom: () => undefined,
+  zoom: 100,
+  zoomLocked: false,
+  setZoomLocked: () => undefined,
   openFile: () => undefined,
   nextImage: () => undefined,
   prevImage: () => undefined,
@@ -78,11 +79,13 @@ const exports = {}
 const context = {
   exports,
   module: { exports },
+  localStorage: { getItem: () => null },
   require: (id) => {
     if (id === 'react') {
       return {
         ...React,
         useState,
+        useRef: (initialValue) => ({ current: initialValue }),
         useMemo: (factory) => factory(),
         useCallback: (callback) => callback,
         useEffect: () => undefined
@@ -100,6 +103,7 @@ const context = {
       }
     }
     if (id === '@/lib/api') return apiStubs
+    if (id === '@/lib/view-scale') return { parseFixedFrame: () => null }
     if (id === '@/lib/types') return {}
     if (id.startsWith('@/components/')) return componentModules
     throw new Error(`Unexpected dependency while loading App shortcut wiring: ${id}`)

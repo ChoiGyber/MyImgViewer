@@ -47,7 +47,7 @@ function loadKeyboardShortcutsModule() {
   return {
     module: context.module.exports,
     dispatchKeyDown: (event) => listeners.get('keydown')?.(event),
-    inputTarget: () => new FakeInputElement(),
+    inputTarget: (type = 'text') => Object.assign(new FakeInputElement(), { type }),
     cleanup: () => cleanup?.()
   }
 }
@@ -94,6 +94,19 @@ dispatchKeyDown({
 })
 
 assert.deepEqual(calls, ['printImage', 'preventedFromInput', 'printImage'], 'Ctrl+P should always open image print and suppress browser printing')
+
+calls.length = 0
+dispatchKeyDown({
+  key: 'ArrowRight',
+  target: inputTarget('checkbox'),
+  preventDefault: () => calls.push('preventedFromCheckbox')
+})
+dispatchKeyDown({
+  key: 'ArrowLeft',
+  target: inputTarget(),
+  preventDefault: () => calls.push('preventedFromText')
+})
+assert.deepEqual(calls, ['preventedFromCheckbox', 'nextImage'], 'Image navigation works while the zoom-lock checkbox is focused')
 
 cleanup()
 

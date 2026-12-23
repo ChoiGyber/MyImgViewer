@@ -3,7 +3,7 @@ import { RotateCw, RotateCcw, Minimize2, Copy, Trash2, RefreshCw, Printer, Link,
 import type { ImageInfo } from '@/lib/types'
 import { getParentDir } from '@/lib/utils'
 import { copyPathToClipboard } from '@/lib/clipboard'
-import { type ViewMode, getBaseScale } from '@/lib/view-scale'
+import { type FixedFrame, type ViewMode, getBaseScale, getFixedFrameLayout } from '@/lib/view-scale'
 
 interface ContextMenuState {
   x: number
@@ -30,7 +30,11 @@ interface ImageCanvasProps {
   image: ImageInfo | null
   zoom: number
   viewMode: ViewMode
-  onZoomChange: (zoom: number) => void
+  zoomLocked: boolean
+  fixedFrame: FixedFrame | null
+  containerRef: React.RefObject<HTMLDivElement | null>
+  onZoomIn: () => void
+  onZoomOut: () => void
   onDoubleClick?: () => void
   onRotateLeft?: () => void
   onRotateRight?: () => void
@@ -46,7 +50,11 @@ export function ImageCanvas({
   image,
   zoom,
   viewMode,
-  onZoomChange,
+  zoomLocked,
+  fixedFrame,
+  containerRef,
+  onZoomIn,
+  onZoomOut,
   onDoubleClick,
   onRotateLeft,
   onRotateRight,
@@ -57,7 +65,6 @@ export function ImageCanvas({
   onConvert,
   onPrint
 }: ImageCanvasProps): React.JSX.Element {
-  const containerRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   const [isPanning, setIsPanning] = useState(false)
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -75,13 +82,20 @@ export function ImageCanvas({
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasImage])
+  }, [containerRef, hasImage])
 
   const panResetKey = `${image?.filePath}|${viewMode}`
-  const [lastPanResetKey, setLastPanResetKey] = useState(panResetKey)
-  if (lastPanResetKey !== panResetKey) {
-    setLastPanResetKey(panResetKey)
-    setPan({ x: 0, y: 0 })
+  const frameLocked = fixedFrame !== null
+  const [lastView, setLastView] = useState({ panResetKey, zoomLocked, frameLocked })
+  if (
+    lastView.panResetKey !== panResetKey ||
+    lastView.zoomLocked !== zoomLocked ||
+    lastView.frameLocked !== frameLocked
+  ) {
+    setLastView({ panResetKey, zoomLocked, frameLocked })
+    if (lastView.panResetKey !== panResetKey || !zoomLocked || frameLocked) {
+      setPan({ x: 0, y: 0 })
+    }
   }
 
   // Close context menu on click outside or scroll
@@ -96,7 +110,10 @@ export function ImageCanvas({
     }
   }, [contextMenu])
 
-  const scale = image ? (zoom / 100) * getBaseScale(viewMode, image, viewport) : 1
+  const frameLayout = image && fixedFrame ? getFixedFrameLayout(fixedFrame, image, viewport) : null
+  const baseScale = image && !zoomLocked ? getBaseScale(viewMode, image, viewport) : 1
+  const scale = frameLayout?.scale ?? (zoom / 100) * baseScale
+  const position = frameLayout ?? pan
   const fitsViewport =
     image !== null &&
     image.width * scale <= viewport.width + 1 &&
@@ -105,11 +122,11 @@ export function ImageCanvas({
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
       e.preventDefault()
-      const delta = e.deltaY > 0 ? -10 : 10
-      const newZoom = Math.max(10, Math.min(500, zoom + delta))
-      onZoomChange(newZoom)
+      if (frameLocked) return
+      if (e.deltaY > 0) onZoomOut()
+      if (e.deltaY < 0) onZoomIn()
     },
-    [zoom, onZoomChange]
+    [frameLocked, onZoomIn, onZoomOut]
   )
 
   const handleMouseDown = useCallback(
@@ -129,16 +146,16 @@ export function ImageCanvas({
       const dx = e.clientX - startMouse.x
       const dy = e.clientY - startMouse.y
       // Nothing to pan (or Ctrl held): dragging carries the file out to other windows
-      if (onDragOut && (fitsViewport || e.ctrlKey)) {
+      if (onDragOut && (frameLocked || fitsViewport || e.ctrlKey)) {
         if (exceedsClickSlop(dx, dy) && imgRef.current) {
           setIsPanning(false)
           onDragOut(createDragIcon(imgRef.current))
         }
         return
       }
-      setPan({ x: startPan.x + dx, y: startPan.y + dy })
+      if (!frameLocked) setPan({ x: startPan.x + dx, y: startPan.y + dy })
     },
-    [isPanning, startPan, startMouse, onDragOut, fitsViewport]
+    [isPanning, startPan, startMouse, onDragOut, fitsViewport, frameLocked]
   )
 
   const handleMouseUp = useCallback(
@@ -201,7 +218,7 @@ export function ImageCanvas({
         src={image.dataUrl}
         alt={image.fileName}
         style={{
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+          transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
           transformOrigin: 'center center',
           maxWidth: 'none',
           maxHeight: 'none',
