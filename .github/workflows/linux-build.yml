@@ -10,12 +10,12 @@ permissions:
 
 jobs:
   linux-x64:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
+    # xcap 이 쓰는 libspa 는 Ubuntu 22.04 의 PipeWire 헤더로는 컴파일되지 않는다
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      # Windows·macOS 빌드와 같은 버전. screenshots 0.8 은 더 새로운 rustc 에서 컴파일되지 않는다
+      RUSTUP_TOOLCHAIN: '1.96.0'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -34,7 +34,8 @@ jobs:
           sudo apt-get install -y build-essential pkg-config nasm libclang-dev \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev \
             libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev \
-            patchelf xdg-utils libfuse2* xvfb x11-utils imagemagick fonts-noto-cjk
+            patchelf xdg-utils xvfb x11-utils imagemagick fonts-noto-cjk
+          rustup toolchain install 1.96.0 --profile minimal
           npm ci
 
       - name: Build Tauri bundles
@@ -84,7 +85,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: myimgviewer-${{ matrix.os }}
+          name: myimgviewer-linux-x64
           path: |
             tauri2/linux-artifacts/
             tauri2/smoke/
