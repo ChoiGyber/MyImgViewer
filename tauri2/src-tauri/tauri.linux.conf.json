@@ -1,6 +1,11 @@
 {
   "bundle": {
     "targets": ["deb", "appimage"],
-    "createUpdaterArtifacts": false
+    "createUpdaterArtifacts": false,
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/myimgviewer.desktop.hbs"
+      }
+    }
   }
 }
