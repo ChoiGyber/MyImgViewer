@@ -108,6 +108,16 @@ dispatchKeyDown({
 })
 assert.deepEqual(calls, ['preventedFromCheckbox', 'nextImage'], 'Image navigation works while the zoom-lock checkbox is focused')
 
+calls.length = 0
+for (const event of [
+  { metaKey: true, key: 'o' },
+  { metaKey: true, key: 'z' },
+  { metaKey: true, shiftKey: true, key: 'Z' }
+]) {
+  dispatchKeyDown({ ...event, target: {}, preventDefault: () => undefined })
+}
+assert.deepEqual(calls, ['openFile', 'undo', 'redo'], 'macOS Command shortcuts work')
+
 cleanup()
 
 console.log('Tauri keyboard shortcuts verified.')

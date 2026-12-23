@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { platform } from '@tauri-apps/plugin-os'
 import { ChevronRight, ChevronDown, Folder, FolderOpen, Home, Image, Download, FileText } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { getQuickPaths, folderListDirs } from '@/lib/api'
+import { getPathSegments, joinChildPath, normalizePath } from '@/lib/utils'
 
 interface TreeNode {
   name: string
@@ -16,31 +18,14 @@ interface DirectoryTreeProps {
   onSelectFolder: (dirPath: string) => void
 }
 
-/** Parse a path into drive root segments, e.g. "E:\foo\bar" → ["E:\", "E:\foo", "E:\foo\bar"] */
-function getAncestors(p: string): string[] {
-  const normalized = p.replace(/\\/g, '/')
-  const parts = normalized.split('/').filter(Boolean)
-  const result: string[] = []
-  for (let i = 0; i < parts.length; i++) {
-    const joined = parts.slice(0, i + 1).join('\\')
-    result.push(i === 0 ? joined + '\\' : joined)
-  }
-  return result
-}
-
-/** Normalize path for comparison (lowercase, forward slashes, strip trailing slash) */
-function normalizePath(p: string): string {
-  return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-}
-
 export function DirectoryTree({
-  rootPath: _rootPath,
+  rootPath,
   currentPath,
   onSelectFolder
 }: DirectoryTreeProps): React.JSX.Element {
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set())
   const [childrenCache, setChildrenCache] = useState<Map<string, TreeNode[]>>(new Map())
-  const [driveRoots, setDriveRoots] = useState<TreeNode[]>([])
+  const [roots, setRoots] = useState<TreeNode[]>([])
   const [quickPaths, setQuickPaths] = useState<{
     home: string
     pictures: string
@@ -54,10 +39,14 @@ export function DirectoryTree({
     getQuickPaths().then(setQuickPaths).catch(() => {})
   }, [])
 
-  // Load drive roots on mount (Windows: list common drives)
+  // POSIX has one filesystem root. Windows exposes a root per drive.
   useEffect(() => {
     async function loadRoots(): Promise<void> {
-      // Try common Windows drives
+      if (platform() !== 'windows') {
+        setRoots([{ name: '/', path: '/', children: null }])
+        return
+      }
+
       const drives = ['C:\\', 'D:\\', 'E:\\', 'F:\\', 'G:\\']
       const available: TreeNode[] = []
       for (const d of drives) {
@@ -70,32 +59,10 @@ export function DirectoryTree({
           // drive doesn't exist
         }
       }
-      setDriveRoots(available)
+      setRoots(available)
     }
     loadRoots()
   }, [])
-
-  // Auto-expand ancestors of currentPath
-  useEffect(() => {
-    if (!currentPath) return
-    const ancestors = getAncestors(currentPath)
-    setExpandedDirs((prev) => {
-      const next = new Set(prev)
-      let changed = false
-      for (const a of ancestors) {
-        const key = normalizePath(a)
-        if (!next.has(key)) {
-          next.add(key)
-          changed = true
-        }
-      }
-      return changed ? next : prev
-    })
-    // Eagerly load children for each ancestor
-    for (const a of ancestors) {
-      loadChildren(a)
-    }
-  }, [currentPath])
 
   const loadChildren = useCallback(async (dirPath: string) => {
     const key = normalizePath(dirPath)
@@ -105,7 +72,7 @@ export function DirectoryTree({
       const dirs = await folderListDirs(dirPath)
       const nodes: TreeNode[] = dirs.map((name: string) => ({
         name,
-        path: dirPath.replace(/\\+$/, '') + '\\' + name,
+        path: joinChildPath(dirPath, name),
         children: null
       }))
       setChildrenCache((prev) => {
@@ -117,6 +84,19 @@ export function DirectoryTree({
       loadingRef.current.delete(key)
     }
   }, [])
+
+  useEffect(() => {
+    if (!currentPath) return
+    const ancestors = getPathSegments(currentPath)
+    setExpandedDirs((prev) => {
+      const next = new Set(prev)
+      for (const { path } of ancestors) next.add(normalizePath(path))
+      return next.size === prev.size ? prev : next
+    })
+    for (const { path } of ancestors) {
+      loadChildren(path)
+    }
+  }, [currentPath, loadChildren])
 
   const toggleExpand = useCallback(
     (dirPath: string) => {
@@ -212,6 +192,12 @@ export function DirectoryTree({
       ]
     : []
 
+  const selectedRoot = getPathSegments(rootPath ?? currentPath ?? '')[0]
+  const treeRoots =
+    selectedRoot && !roots.some((root) => normalizePath(root.path) === normalizePath(selectedRoot.path))
+      ? [...roots, { name: selectedRoot.label, path: selectedRoot.path, children: null }]
+      : roots
+
   return (
     <ScrollArea className="h-full">
       <div className="py-1">
@@ -233,7 +219,7 @@ export function DirectoryTree({
             <Separator className="my-1.5" />
           </>
         )}
-        {driveRoots.map((root) => renderNode(root, 0))}
+        {treeRoots.map((root) => renderNode(root, 0))}
       </div>
     </ScrollArea>
   )

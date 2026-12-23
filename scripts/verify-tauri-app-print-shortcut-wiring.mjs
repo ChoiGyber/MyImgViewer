@@ -103,6 +103,7 @@ const context = {
       }
     }
     if (id === '@/lib/api') return apiStubs
+    if (id === '@/lib/utils') return { getParentDir: () => 'C:/' }
     if (id === '@/lib/view-scale') return { parseFixedFrame: () => null }
     if (id === '@/lib/types') return {}
     if (id.startsWith('@/components/')) return componentModules

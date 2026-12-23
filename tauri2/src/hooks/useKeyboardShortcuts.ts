@@ -17,8 +17,10 @@ interface ShortcutActions {
 export function useKeyboardShortcuts(actions: ShortcutActions): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
+      const command = e.ctrlKey || e.metaKey
+      const key = e.key.toLowerCase()
       // Always intercept printing so focused inputs cannot print the application UI.
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+      if (command && key === 'p') {
         e.preventDefault()
         if (!e.repeat) actions.printImage()
         return
@@ -30,13 +32,14 @@ export function useKeyboardShortcuts(actions: ShortcutActions): void {
         e.target instanceof HTMLTextAreaElement
       ) return
 
-      if (e.ctrlKey && e.key === 'z') {
+      if (command && key === 'z') {
         e.preventDefault()
-        actions.undo()
-      } else if (e.ctrlKey && e.key === 'y') {
+        if (e.shiftKey) actions.redo()
+        else actions.undo()
+      } else if (command && key === 'y') {
         e.preventDefault()
         actions.redo()
-      } else if (e.ctrlKey && e.key === 'o') {
+      } else if (command && key === 'o') {
         e.preventDefault()
         actions.openFile()
 

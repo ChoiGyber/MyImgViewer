@@ -94,7 +94,7 @@ export function Toolbar({
             <ToolbarLabel>열기</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>파일 열기 (Ctrl+O)</TooltipContent>
+        <TooltipContent>파일 열기 (Ctrl+O / ⌘O)</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />

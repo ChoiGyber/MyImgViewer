@@ -3,6 +3,37 @@ mod image_formats;
 
 use commands::image_history::HistoryState;
 use std::sync::Mutex;
+use tauri::{Emitter, Manager, State};
+
+#[derive(Default)]
+struct FileOpenState {
+    frontend_ready: bool,
+    pending_path: Option<String>,
+}
+
+fn deliver_file_open(app: &tauri::AppHandle, path: String) {
+    let state = app.state::<Mutex<FileOpenState>>();
+    let mut file_open = state.lock().expect("file-open state lock poisoned");
+    if !file_open.frontend_ready {
+        file_open.pending_path = Some(path);
+        return;
+    }
+
+    drop(file_open);
+    let _ = app.emit("file:open", path);
+}
+
+#[cfg(target_os = "macos")]
+fn handle_finder_open(app: &tauri::AppHandle, urls: Vec<tauri::Url>) {
+    let path = urls
+        .iter()
+        .filter_map(|url| url.to_file_path().ok())
+        .find(|path| path.is_file() && crate::image_formats::is_image_file(path));
+
+    if let Some(path) = path.and_then(|path| path.into_os_string().into_string().ok()) {
+        deliver_file_open(app, path);
+    }
+}
 
 fn find_image_arg(args: &[String]) -> Option<String> {
     args.iter()
@@ -15,9 +46,16 @@ fn find_image_arg(args: &[String]) -> Option<String> {
 }
 
 /// File passed on first launch (file association / command line).
-/// The frontend pulls this on mount to avoid an emit-before-listen race.
+/// The frontend calls this after registering its file:open listener.
 #[tauri::command]
-fn get_startup_file() -> Option<String> {
+fn get_startup_file(state: State<'_, Mutex<FileOpenState>>) -> Option<String> {
+    let mut file_open = state.lock().expect("file-open state lock poisoned");
+    file_open.frontend_ready = true;
+    if let Some(path) = file_open.pending_path.take() {
+        return Some(path);
+    }
+    drop(file_open);
+
     let args: Vec<String> = std::env::args().collect();
     find_image_arg(&args)
 }
@@ -26,13 +64,12 @@ fn get_startup_file() -> Option<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            use tauri::{Emitter, Manager};
             if let Some(win) = app.get_webview_window("main") {
                 let _ = win.unminimize();
                 let _ = win.set_focus();
             }
             if let Some(file) = find_image_arg(&args) {
-                let _ = app.emit("file:open", file);
+                deliver_file_open(app, file);
             }
         }))
         .plugin(tauri_plugin_dialog::init())
@@ -44,6 +81,7 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_drag::init())
         .manage(Mutex::new(HistoryState::default()))
+        .manage(Mutex::new(FileOpenState::default()))
         .invoke_handler(tauri::generate_handler![
             get_startup_file,
             // image_io
@@ -89,8 +127,14 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls, .. } = _event {
+                handle_finder_open(_app, urls);
+            }
+        });
 }
 
 #[cfg(test)]

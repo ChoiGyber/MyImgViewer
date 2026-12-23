@@ -1,0 +1,58 @@
+name: Build macOS DMG
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  universal-dmg:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tauri2/package-lock.json
+
+      - name: Install dependencies
+        working-directory: tauri2
+        run: |
+          npm ci
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Build universal Tauri bundle
+        working-directory: tauri2
+        run: npx --yes @tauri-apps/cli@2.11.4 build --target universal-apple-darwin -- --locked
+
+      - name: Verify and stage installer
+        working-directory: tauri2
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          app="$bundle/macos/MyImgViewer.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+          test "$version" = "$(node -p 'require("./package.json").version')"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$executable"
+          codesign --verify --deep --strict "$app"
+          set -- "$bundle"/dmg/*.dmg
+          test "$#" -eq 1 && test -f "$1"
+          hdiutil verify "$1"
+          mkdir macos-artifacts
+          name="MyImgViewer_${version}_universal.dmg"
+          cp "$1" "macos-artifacts/$name"
+          (cd macos-artifacts && shasum -a 256 "$name" > SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: myimgviewer-macos-universal
+          path: tauri2/macos-artifacts/
+          if-no-files-found: error
+          compression-level: 0

@@ -205,26 +205,30 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
     }
   }, [image, loadImage, resetUnlockedZoom, updateFolderImages])
 
-  // Listen for file:open event (second instance / file association)
-  useEffect(() => {
-    const unlisten = listen<string>('file:open', (event) => {
-      loadImage(event.payload)
-    })
-    return () => {
-      unlisten.then((fn) => fn())
-    }
-  }, [loadImage])
-
-  // Load file passed on first launch (file association / command line)
+  // Register the listener before the native app starts emitting later file-open requests.
   const startupHandledRef = useRef(false)
   useEffect(() => {
-    if (startupHandledRef.current) return
-    startupHandledRef.current = true
-    getStartupFile()
-      .then((filePath) => {
-        if (filePath) loadImage(filePath)
+    let disposed = false
+    let receivedFileOpen = false
+    const unlisten = listen<string>('file:open', (event) => {
+      if (disposed) return
+      receivedFileOpen = true
+      void loadImage(event.payload)
+    })
+
+    unlisten
+      .then(async () => {
+        if (disposed || startupHandledRef.current) return
+        startupHandledRef.current = true
+        const filePath = await getStartupFile()
+        if (!disposed && !receivedFileOpen && filePath) await loadImage(filePath)
       })
       .catch(() => {})
+
+    return () => {
+      disposed = true
+      unlisten.then((fn) => fn()).catch(() => {})
+    }
   }, [loadImage])
 
   const clearImage = useCallback(() => {

@@ -24,6 +24,9 @@
     "clipboard-manager:allow-write-text",
     "clipboard-manager:allow-read-image",
     "os:default",
-    "drag:default"
+    "drag:default",
+    "updater:allow-check",
+    "updater:allow-download-and-install",
+    "process:allow-restart"
   ]
 }

@@ -1,36 +1,12 @@
-import { useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getParentDir, getPathSegments } from '@/lib/utils'
 import { ChevronUp, FolderOpen, ChevronRight } from 'lucide-react'
 
 interface DirectoryBarProps {
   currentPath: string
   onNavigate: (dirPath: string) => void
   onOpenFolder: () => void
-}
-
-function parseSegments(dirPath: string): { label: string; path: string }[] {
-  const normalized = dirPath.replace(/\\/g, '/')
-  const parts = normalized.split('/').filter(Boolean)
-
-  const segments: { label: string; path: string }[] = []
-  for (let i = 0; i < parts.length; i++) {
-    // On Windows, first part is drive like "E:" — rebuild with backslash paths
-    const fullPath = parts.slice(0, i + 1).join('\\')
-    segments.push({ label: parts[i], path: i === 0 ? fullPath + '\\' : fullPath })
-  }
-  return segments
-}
-
-function getParentDir(dirPath: string): string | null {
-  const normalized = dirPath.replace(/\\/g, '/')
-  const trimmed = normalized.replace(/\/+$/, '')
-  const lastSlash = trimmed.lastIndexOf('/')
-  if (lastSlash <= 0) return null
-  // For "E:/foo" → "E:\"
-  const parent = dirPath.substring(0, lastSlash)
-  if (parent.match(/^[A-Za-z]:$/)) return parent + '\\'
-  return parent
 }
 
 export function DirectoryBar({
@@ -40,12 +16,12 @@ export function DirectoryBar({
 }: DirectoryBarProps): React.JSX.Element | null {
   if (!currentPath) return null
 
-  const segments = parseSegments(currentPath)
+  const segments = getPathSegments(currentPath)
   const parentDir = getParentDir(currentPath)
 
-  const handleParent = useCallback(() => {
+  const handleParent = (): void => {
     if (parentDir) onNavigate(parentDir)
-  }, [parentDir, onNavigate])
+  }
 
   return (
     <div

@@ -21,6 +21,7 @@ import { RectangleCapture } from '@/components/capture/RectangleCapture'
 import { useImageViewer } from '@/hooks/useImageViewer'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useTheme } from '@/hooks/useTheme'
+import { getParentDir } from '@/lib/utils'
 import { captureFixedFrame, parseFixedFrame, type FixedFrame } from '@/lib/view-scale'
 import {
   openFolderDialog,
@@ -115,14 +116,10 @@ function App(): React.JSX.Element {
     }
   }
 
-  const folderPath = useMemo(() => {
-    if (viewer.image) {
-      const parts = viewer.image.filePath.replace(/\\/g, '/')
-      const lastSlash = parts.lastIndexOf('/')
-      return lastSlash >= 0 ? viewer.image.filePath.substring(0, lastSlash) : ''
-    }
-    return viewer.lastDir
-  }, [viewer.image, viewer.lastDir])
+  const folderPath = useMemo(
+    () => viewer.image ? getParentDir(viewer.image.filePath) : viewer.lastDir,
+    [viewer.image, viewer.lastDir]
+  )
 
   const handleFolderSelect = useCallback(
     (filePath: string) => {
