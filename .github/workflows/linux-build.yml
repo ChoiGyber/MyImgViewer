@@ -2,8 +2,6 @@ name: Build Linux packages
 
 on:
   workflow_dispatch:
-  push:
-    branches: [build/linux]
 
 permissions:
   contents: read

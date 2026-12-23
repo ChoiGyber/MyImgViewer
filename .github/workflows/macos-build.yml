@@ -35,16 +35,20 @@ jobs:
         working-directory: tauri2
         run: |
           set -euo pipefail
-          bundle=src-tauri/target/universal-apple-darwin/release/bundle
-          app="$bundle/macos/MyImgViewer.app"
+          set -- src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          test "$#" -eq 1 && test -f "$1"
+          hdiutil verify "$1"
+          # Tauri removes the intermediate .app when dmg is the only target, so check the app inside the DMG
+          mnt=$(mktemp -d)
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mnt" "$1"
+          trap 'hdiutil detach -quiet "$mnt"' EXIT
+          app="$mnt/MyImgViewer.app"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
           test "$version" = "$(node -p 'require("./package.json").version')"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$executable"
+          archs=" $(lipo -archs "$app/Contents/MacOS/$executable") "
+          [[ "$archs" == *" arm64 "* && "$archs" == *" x86_64 "* ]]
           codesign --verify --deep --strict "$app"
-          set -- "$bundle"/dmg/*.dmg
-          test "$#" -eq 1 && test -f "$1"
-          hdiutil verify "$1"
           mkdir macos-artifacts
           name="MyImgViewer_${version}_universal.dmg"
           cp "$1" "macos-artifacts/$name"
