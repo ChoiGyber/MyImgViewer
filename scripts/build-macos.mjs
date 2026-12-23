@@ -36,6 +36,18 @@ function run(command, args, options = {}) {
 const ssh = (script, options) =>
   run('ssh', ['-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', host, 'bash -s'], { input: script, ...options })
 
+/** 빌드는 Mac에서 따로 돌아가므로 SSH가 잠시 끊겨도 다시 연결해 기다린다. */
+async function waitUntilDone() {
+  let failures = 0
+  while (true) {
+    const result = spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', host, `test -f ~/${work}/done`])
+    if (result.status === 0) return
+    failures = result.status === 255 ? failures + 1 : 0
+    if (failures >= 40) throw new Error(`Mac에 연결할 수 없습니다. 빌드 결과는 ~/${work}/out 에 있습니다.`)
+    await new Promise((resolve) => setTimeout(resolve, 10_000))
+  }
+}
+
 if (run('git', ['status', '--porcelain', '--untracked-files=no'])) {
   throw new Error('커밋하지 않은 변경 사항이 있습니다. 커밋한 소스만 빌드합니다.')
 }
@@ -67,7 +79,8 @@ PL
 launchctl bootout "gui/$(id -u)/${label}" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$P"
 `)
-  const log = ssh(`cd ~/${work}; while [ ! -f done ]; do sleep 5; done
+  await waitUntilDone()
+  const log = ssh(`cd ~/${work}
 launchctl bootout "gui/$(id -u)/${label}" 2>/dev/null || true
 grep -vE '^ *(Compiling|Downloading|Downloaded) ' build.log | tail -30; echo "exit=$(cat done)"`)
   console.log(log)
