@@ -1,0 +1,91 @@
+name: Build Linux packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/linux]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tauri2/package-lock.json
+
+      - name: Install dependencies
+        working-directory: tauri2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config nasm libclang-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev \
+            libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libwayland-dev libegl-dev libgbm-dev \
+            patchelf xdg-utils libfuse2* xvfb x11-utils imagemagick fonts-noto-cjk
+          npm ci
+
+      - name: Build Tauri bundles
+        working-directory: tauri2
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npx --yes @tauri-apps/cli@2.11.4 build -- --locked
+
+      - name: Stage packages
+        working-directory: tauri2
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          bundle=src-tauri/target/release/bundle
+          mkdir linux-artifacts
+          cp "$bundle"/deb/*_"$version"_*.deb "$bundle"/appimage/*_"$version"_*.AppImage linux-artifacts/
+          test "$(dpkg-deb -f linux-artifacts/*.deb Version)" = "$version"
+          dpkg-deb -f linux-artifacts/*.deb Package Version Architecture Depends
+          (cd linux-artifacts && sha256sum *.deb *.AppImage | tee SHA256SUMS.txt)
+
+      - name: Smoke test both packages
+        working-directory: tauri2
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -uo pipefail
+          mkdir -p smoke && convert -size 640x400 gradient:orange-navy smoke/test.png
+          sudo apt-get install -y ./linux-artifacts/*.deb
+          cat /usr/share/applications/*yImgViewer*.desktop
+          chmod +x linux-artifacts/*.AppImage
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x860x24 & sleep 2
+          check() {
+            name=$1; shift
+            dbus-run-session -- "$@" "$PWD/smoke/test.png" > "smoke/$name.log" 2>&1 &
+            sleep 20
+            import -window root "smoke/$name.png"
+            xwininfo -root -tree | grep -i myimgviewer || { echo "::error::$name has no window"; cat "smoke/$name.log"; return 1; }
+            pkill -f -i 'myimgviewer' || true; sleep 3
+          }
+          rc=0
+          check deb "$(dpkg -L "$(dpkg-deb -f linux-artifacts/*.deb Package)" | grep '^/usr/bin/.' | head -1)" || rc=1
+          check appimage ./linux-artifacts/*.AppImage || rc=1
+          exit $rc
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: myimgviewer-${{ matrix.os }}
+          path: |
+            tauri2/linux-artifacts/
+            tauri2/smoke/
+          compression-level: 0
