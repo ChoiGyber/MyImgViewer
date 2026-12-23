@@ -68,7 +68,7 @@ jobs:
           desktop=$(ls /usr/share/applications/*yImgViewer*.desktop)
           cat "$desktop"; desktop-file-validate "$desktop" || true
           chmod +x linux-artifacts/*.AppImage
-          (cd smoke && ../linux-artifacts/*.AppImage --appimage-extract '*.desktop' >/dev/null && cp squashfs-root/*.desktop appimage.desktop && rm -rf squashfs-root)
+          (cd smoke && ../linux-artifacts/*.AppImage --appimage-extract >/dev/null && cp -L squashfs-root/*.desktop appimage.desktop && rm -rf squashfs-root)
           grep -q '^Exec=.* %F$' "$desktop" && grep -q '^Exec=.* %F$' smoke/appimage.desktop || { echo '::error::Exec lacks %F'; exit 1; }
           export DISPLAY=:99
           Xvfb :99 -screen 0 1280x860x24 & sleep 2
