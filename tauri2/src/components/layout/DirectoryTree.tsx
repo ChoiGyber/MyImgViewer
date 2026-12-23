@@ -5,6 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { getQuickPaths, folderListDirs } from '@/lib/api'
 import { getPathSegments, joinChildPath, normalizePath } from '@/lib/utils'
+import { t } from '@/lib/i18n'
 
 interface TreeNode {
   name: string
@@ -172,7 +173,7 @@ export function DirectoryTree({
                 className="text-xs text-muted-foreground italic"
                 style={{ paddingLeft: (depth + 1) * 16 + 24, height: 24, lineHeight: '24px' }}
               >
-                (비어 있음)
+                {t('(비어 있음)')}
               </div>
             ) : (
               children.map((child) => renderNode(child, depth + 1))
@@ -185,10 +186,10 @@ export function DirectoryTree({
 
   const quickAccessItems = quickPaths
     ? [
-        { icon: Home, label: '홈', path: quickPaths.home },
-        { icon: Image, label: '갤러리', path: quickPaths.pictures },
-        { icon: Download, label: '다운로드', path: quickPaths.downloads },
-        { icon: FileText, label: '문서', path: quickPaths.documents }
+        { icon: Home, label: t('홈'), path: quickPaths.home },
+        { icon: Image, label: t('갤러리'), path: quickPaths.pictures },
+        { icon: Download, label: t('다운로드'), path: quickPaths.downloads },
+        { icon: FileText, label: t('문서'), path: quickPaths.documents }
       ]
     : []
 
@@ -204,7 +205,7 @@ export function DirectoryTree({
         {/* Quick access */}
         {quickAccessItems.length > 0 && (
           <>
-            <div className="py-1.5 text-xs font-medium text-muted-foreground" style={{ paddingLeft: 12 }}>빠른 접근</div>
+            <div className="py-1.5 text-xs font-medium text-muted-foreground" style={{ paddingLeft: 12 }}>{t('빠른 접근')}</div>
             {quickAccessItems.map((item) => (
               <button
                 key={item.path}

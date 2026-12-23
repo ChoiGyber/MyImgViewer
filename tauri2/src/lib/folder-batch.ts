@@ -1,3 +1,5 @@
+import { t, type MessageKey } from '@/lib/i18n'
+
 export type FolderBatchMode = 'resize' | 'transform' | 'convert'
 
 export interface FolderBatchItem {
@@ -5,7 +7,7 @@ export interface FolderBatchItem {
   type: 'folder' | 'image' | 'pdf'
 }
 
-const LABELS: Record<FolderBatchMode, string> = {
+const LABELS: Record<FolderBatchMode, MessageKey> = {
   resize: '크기조절',
   transform: '회전/반전',
   convert: '포맷변환'
@@ -16,5 +18,5 @@ export function getFolderImagePaths(items: readonly FolderBatchItem[]): string[]
 }
 
 export function getFolderBatchLabel(mode: FolderBatchMode, count: number): string {
-  return `폴더 전체 ${LABELS[mode]} (${count}개)`
+  return t('폴더 전체 {action} ({count}개)', { action: t(LABELS[mode]), count })
 }

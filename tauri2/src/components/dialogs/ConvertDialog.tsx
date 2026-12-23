@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { OUTPUT_FORMATS, LOSSY_FORMATS } from '@/lib/constants'
 import { saveFileDialog, imageConvert } from '@/lib/api'
 import type { ImageInfo } from '@/lib/types'
+import { t } from '@/lib/i18n'
 
 interface ConvertDialogProps {
   open: boolean
@@ -38,7 +39,7 @@ export function ConvertDialog({
     const ext = format === 'jpeg' ? 'jpg' : format
     const defaultName = image.fileName.replace(/\.[^.]+$/, `.${ext}`)
     const outputPath = await saveFileDialog(defaultName, [
-      { name: `${format.toUpperCase()} 파일`, extensions: [ext] }
+      { name: t('{format} 파일', { format: format.toUpperCase() }), extensions: [ext] }
     ])
     if (!outputPath) return
 
@@ -54,7 +55,7 @@ export function ConvertDialog({
       // If saved to same directory, reload
       onReload()
     } catch (err) {
-      alert(`변환 실패: ${(err as Error).message}`)
+      alert(t('변환 실패: {error}', { error: (err as Error).message }))
     } finally {
       setSaving(false)
     }
@@ -64,7 +65,7 @@ export function ConvertDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>포맷 변환</DialogTitle>
+          <DialogTitle>{t('포맷 변환')}</DialogTitle>
           <DialogDescription>
             {image.fileName} ({image.format.toUpperCase()})
           </DialogDescription>
@@ -72,7 +73,7 @@ export function ConvertDialog({
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 0' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Label>출력 포맷</Label>
+            <Label>{t('출력 포맷')}</Label>
             <Select value={format} onValueChange={setFormat}>
               <SelectTrigger>
                 <SelectValue />
@@ -90,7 +91,7 @@ export function ConvertDialog({
           {isLossy && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <Label>
-                품질: {quality}%
+                {t('품질: {quality}%', { quality })}
               </Label>
               <Slider
                 value={[quality]}
@@ -105,10 +106,10 @@ export function ConvertDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            취소
+            {t('취소')}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? '변환 중...' : '저장'}
+            {saving ? t('변환 중...') : t('저장')}
           </Button>
         </DialogFooter>
       </DialogContent>

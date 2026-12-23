@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import ts from 'typescript'
 
+// 한국어 화면과 같은 결과를 확인한다
+const koreanText = (key, values = {}) => key.replace(/\{(\w+)\}/g, (_match, name) => values[name])
+
 function loadTsModule(filePath) {
   const source = fs.readFileSync(filePath, 'utf8')
   const js = ts.transpileModule(source, {
@@ -17,6 +20,7 @@ function loadTsModule(filePath) {
     exports,
     module: { exports },
     require: (id) => {
+      if (id === '@/lib/i18n') return { t: koreanText }
       throw new Error(`Unexpected dependency in folder batch logic: ${id}`)
     }
   }

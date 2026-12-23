@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::image_formats;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
@@ -31,11 +32,11 @@ pub struct FolderImages {
 pub fn image_load(file_path: String) -> Result<ImageData, String> {
     let path = PathBuf::from(&file_path);
     if !path.exists() {
-        return Err(format!("파일이 존재하지 않습니다: {}", file_path));
+        return Err(format!("{}: {}", tr("파일이 존재하지 않습니다", "File not found"), file_path));
     }
 
-    let data = fs::read(&path).map_err(|e| format!("파일 읽기 실패: {}", e))?;
-    let metadata = fs::metadata(&path).map_err(|e| format!("메타데이터 읽기 실패: {}", e))?;
+    let data = fs::read(&path).map_err(|e| format!("{}: {}", tr("파일 읽기 실패", "Could not read the file"), e))?;
+    let metadata = fs::metadata(&path).map_err(|e| format!("{}: {}", tr("메타데이터 읽기 실패", "Could not read file information"), e))?;
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
@@ -66,7 +67,7 @@ pub fn image_load(file_path: String) -> Result<ImageData, String> {
 pub fn preview_load_pdf(file_path: String) -> Result<String, String> {
     let path = PathBuf::from(&file_path);
     if !path.exists() {
-        return Err(format!("파일이 존재하지 않습니다: {}", file_path));
+        return Err(format!("{}: {}", tr("파일이 존재하지 않습니다", "File not found"), file_path));
     }
     let data = fs::read(&path).map_err(|e| e.to_string())?;
     let b64 = STANDARD.encode(&data);
@@ -76,7 +77,7 @@ pub fn preview_load_pdf(file_path: String) -> Result<String, String> {
 #[tauri::command]
 pub fn folder_get_images(file_path: String) -> Result<FolderImages, String> {
     let path = PathBuf::from(&file_path);
-    let dir = path.parent().ok_or("부모 디렉토리를 찾을 수 없습니다")?;
+    let dir = path.parent().ok_or(tr("상위 폴더를 찾을 수 없습니다", "Could not find the parent folder"))?;
 
     let mut image_files: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|e| e.to_string())?

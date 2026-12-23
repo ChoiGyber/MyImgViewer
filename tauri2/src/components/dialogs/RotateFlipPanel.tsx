@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { RotateCw, RotateCcw, FlipHorizontal, FlipVertical } from 'lucide-react'
 import { saveFileDialog, imageTransform } from '@/lib/api'
 import type { ImageInfo } from '@/lib/types'
+import { t } from '@/lib/i18n'
 
 interface RotateFlipPanelProps {
   open: boolean
@@ -40,7 +41,7 @@ export function RotateFlipPanel({
         : '_flipV'
     const defaultName = image.fileName.replace(/\.[^.]+$/, `${suffix}.${ext}`)
     const outputPath = await saveFileDialog(defaultName, [
-      { name: '이미지 파일', extensions: [ext] }
+      { name: t('이미지 파일'), extensions: [ext] }
     ])
     if (!outputPath) return
 
@@ -53,7 +54,7 @@ export function RotateFlipPanel({
       })
       onReload()
     } catch (err) {
-      alert(`변환 실패: ${(err as Error).message}`)
+      alert(t('변환 실패: {error}', { error: (err as Error).message }))
     } finally {
       setProcessing(false)
     }
@@ -63,13 +64,13 @@ export function RotateFlipPanel({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>회전 / 반전</DialogTitle>
+          <DialogTitle>{t('회전 / 반전')}</DialogTitle>
           <DialogDescription>{image.fileName}</DialogDescription>
         </DialogHeader>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '16px 0' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <p className="text-sm font-medium">회전</p>
+            <p className="text-sm font-medium">{t('회전')}</p>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button
                 variant="outline"
@@ -102,7 +103,7 @@ export function RotateFlipPanel({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <p className="text-sm font-medium">반전</p>
+            <p className="text-sm font-medium">{t('반전')}</p>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button
                 variant="outline"
@@ -111,7 +112,7 @@ export function RotateFlipPanel({
                 disabled={processing}
               >
                 <FlipHorizontal className="h-4 w-4" style={{ marginRight: 4 }} />
-                좌우 반전
+                {t('좌우 반전')}
               </Button>
               <Button
                 variant="outline"
@@ -120,7 +121,7 @@ export function RotateFlipPanel({
                 disabled={processing}
               >
                 <FlipVertical className="h-4 w-4" style={{ marginRight: 4 }} />
-                상하 반전
+                {t('상하 반전')}
               </Button>
             </div>
           </div>
@@ -128,7 +129,7 @@ export function RotateFlipPanel({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            닫기
+            {t('닫기')}
           </Button>
         </DialogFooter>
       </DialogContent>

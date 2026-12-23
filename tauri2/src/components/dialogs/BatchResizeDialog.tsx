@@ -16,6 +16,7 @@ import { FolderOpen } from 'lucide-react'
 import { FIT_OPTIONS } from '@/lib/constants'
 import { openFilesDialog, openFolderDialog } from '@/lib/api'
 import { useBatchProcessing } from '@/hooks/useBatchProcessing'
+import { t } from '@/lib/i18n'
 
 interface BatchResizeDialogProps {
   open: boolean
@@ -74,35 +75,35 @@ export function BatchResizeDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>일괄 크기 줄이기</DialogTitle>
-          <DialogDescription>여러 이미지의 크기를 한 번에 줄입니다</DialogDescription>
+          <DialogTitle>{t('일괄 크기 줄이기')}</DialogTitle>
+          <DialogDescription>{t('여러 이미지의 크기를 한 번에 줄입니다')}</DialogDescription>
         </DialogHeader>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 0' }}>
           {/* File selection */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Label>이미지 파일</Label>
+            <Label>{t('이미지 파일')}</Label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <Button variant="outline" size="sm" onClick={handleSelectFiles} disabled={isProcessing}>
                 <FolderOpen className="h-4 w-4" style={{ marginRight: 4 }} />
-                파일 선택
+                {t('파일 선택')}
               </Button>
               <span className="text-sm text-muted-foreground">
-                {filePaths.length > 0 ? `${filePaths.length}개 선택됨` : '선택된 파일 없음'}
+                {filePaths.length > 0 ? t('{count}개 선택됨', { count: filePaths.length }) : t('선택된 파일 없음')}
               </span>
             </div>
           </div>
 
           {/* Output folder */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Label>출력 폴더</Label>
+            <Label>{t('출력 폴더')}</Label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <Button variant="outline" size="sm" onClick={handleSelectOutput} disabled={isProcessing}>
                 <FolderOpen className="h-4 w-4" style={{ marginRight: 4 }} />
-                폴더 선택
+                {t('폴더 선택')}
               </Button>
               <span className="text-sm text-muted-foreground" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>
-                {outputDir || '선택된 폴더 없음'}
+                {outputDir || t('선택된 폴더 없음')}
               </span>
             </div>
           </div>
@@ -110,7 +111,7 @@ export function BatchResizeDialog({
           {/* Size settings */}
           <div style={{ display: 'flex', gap: 16 }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <Label>가로 (px)</Label>
+              <Label>{t('가로 (px)')}</Label>
               <Input
                 type="number"
                 value={width}
@@ -120,7 +121,7 @@ export function BatchResizeDialog({
               />
             </div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <Label>세로 (px)</Label>
+              <Label>{t('세로 (px)')}</Label>
               <Input
                 type="number"
                 value={height}
@@ -132,7 +133,7 @@ export function BatchResizeDialog({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <Label>맞춤 방식</Label>
+            <Label>{t('맞춤 방식')}</Label>
             <Select value={fit} onValueChange={setFit} disabled={isProcessing}>
               <SelectTrigger>
                 <SelectValue />
@@ -140,7 +141,7 @@ export function BatchResizeDialog({
               <SelectContent>
                 {FIT_OPTIONS.map((f) => (
                   <SelectItem key={f.value} value={f.value}>
-                    {f.label}
+                    {t(f.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -161,7 +162,10 @@ export function BatchResizeDialog({
           {results && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 120, overflowY: 'auto' }}>
               <p className="text-sm font-medium">
-                완료: {results.filter((r) => r.success).length}/{results.length} 성공
+                {t('완료: {success}/{total} 성공', {
+                  success: results.filter((r) => r.success).length,
+                  total: results.length
+                })}
               </p>
               {results
                 .filter((r) => !r.success)
@@ -176,14 +180,14 @@ export function BatchResizeDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={isProcessing}>
-            {results ? '닫기' : '취소'}
+            {results ? t('닫기') : t('취소')}
           </Button>
           {!results && (
             <Button
               onClick={handleStart}
               disabled={isProcessing || filePaths.length === 0 || !outputDir}
             >
-              {isProcessing ? '처리 중...' : '시작'}
+              {isProcessing ? t('처리 중...') : t('시작')}
             </Button>
           )}
         </DialogFooter>

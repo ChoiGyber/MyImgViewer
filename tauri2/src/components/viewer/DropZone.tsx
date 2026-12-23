@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { ImageIcon, FolderOpen } from 'lucide-react'
 import { IMAGE_FILE_EXTENSIONS } from '@/lib/constants'
+import { t } from '@/lib/i18n'
 
 interface DropZoneProps {
   hasImage: boolean
@@ -79,7 +80,7 @@ export function DropZone({ hasImage, hasLastDir, onDrop, onOpen, onShowFolder }:
         >
           <div style={{ textAlign: 'center' }}>
             <ImageIcon style={{ width: 48, height: 48, margin: '0 auto 8px', color: 'var(--color-primary)' }} />
-            <p style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-primary)' }}>여기에 이미지를 놓으세요</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: 'var(--color-primary)' }}>{t('여기에 이미지를 놓으세요')}</p>
           </div>
         </div>
       )}
@@ -89,8 +90,8 @@ export function DropZone({ hasImage, hasLastDir, onDrop, onOpen, onShowFolder }:
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center', color: 'var(--color-muted-foreground)' }}>
             <ImageIcon style={{ width: 64, height: 64, margin: '0 auto 16px', opacity: 0.3 }} />
-            <p style={{ fontSize: 18, marginBottom: 8 }}>이미지를 열어주세요</p>
-            <p style={{ fontSize: 14, marginBottom: 16 }}>파일을 드래그하거나 열기 버튼을 클릭하세요</p>
+            <p style={{ fontSize: 18, marginBottom: 8 }}>{t('이미지를 열어주세요')}</p>
+            <p style={{ fontSize: 14, marginBottom: 16 }}>{t('파일을 드래그하거나 열기 버튼을 클릭하세요')}</p>
             <div style={{ display: 'flex', gap: 16, justifyContent: 'center' }}>
               <button
                 style={{
@@ -100,7 +101,7 @@ export function DropZone({ hasImage, hasLastDir, onDrop, onOpen, onShowFolder }:
                 }}
                 onClick={onOpen}
               >
-                파일 열기 (Ctrl+O)
+                {t('파일 열기 (Ctrl+O)')}
               </button>
               {hasLastDir && (
                 <button
@@ -113,7 +114,7 @@ export function DropZone({ hasImage, hasLastDir, onDrop, onOpen, onShowFolder }:
                   onClick={onShowFolder}
                 >
                   <FolderOpen style={{ width: 14, height: 14 }} />
-                  최근 폴더 보기
+                  {t('최근 폴더 보기')}
                 </button>
               )}
             </div>

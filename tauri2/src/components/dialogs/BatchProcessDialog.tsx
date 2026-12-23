@@ -23,6 +23,7 @@ import { listen } from '@tauri-apps/api/event'
 import { FIT_OPTIONS, OUTPUT_FORMATS, LOSSY_FORMATS } from '@/lib/constants'
 import { batchResize, batchTransform, batchConvert } from '@/lib/api'
 import type { BatchProgress } from '@/lib/types'
+import { t, type MessageKey } from '@/lib/i18n'
 
 type BatchMode = 'resize' | 'transform' | 'convert'
 type SaveMode = 'subfolder' | 'overwrite'
@@ -42,7 +43,7 @@ interface BatchProcessDialogProps {
   onComplete?: () => void
 }
 
-const MODE_TITLES: Record<BatchMode, string> = {
+const MODE_TITLES: Record<BatchMode, MessageKey> = {
   resize: '일괄 크기조절',
   transform: '일괄 회전/반전',
   convert: '일괄 포맷변환'
@@ -179,8 +180,8 @@ export function BatchProcessDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{MODE_TITLES[mode]}</DialogTitle>
-          <DialogDescription>{filePaths.length}개 이미지 선택됨</DialogDescription>
+          <DialogTitle>{t(MODE_TITLES[mode])}</DialogTitle>
+          <DialogDescription>{t('{count}개 이미지 선택됨', { count: filePaths.length })}</DialogDescription>
         </DialogHeader>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 0' }}>
@@ -196,7 +197,7 @@ export function BatchProcessDialog({
                   onClick={() => setResizeMode('percent')}
                   disabled={isProcessing}
                 >
-                  비율 (%)
+                  {t('비율 (%)')}
                 </Button>
                 <Button
                   variant={resizeMode === 'pixel' ? 'default' : 'outline'}
@@ -205,14 +206,14 @@ export function BatchProcessDialog({
                   onClick={() => setResizeMode('pixel')}
                   disabled={isProcessing}
                 >
-                  픽셀 (px)
+                  {t('픽셀 (px)')}
                 </Button>
               </div>
 
               {resizeMode === 'percent' ? (
                 <>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <Label>크기 비율: {percent}%</Label>
+                    <Label>{t('크기 비율: {percent}%', { percent })}</Label>
                     <Slider
                       value={[percent]}
                       onValueChange={(v) => setPercent(v[0])}
@@ -241,7 +242,7 @@ export function BatchProcessDialog({
                 <>
                   <div style={{ display: 'flex', gap: 16 }}>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <Label>가로 (px)</Label>
+                      <Label>{t('가로 (px)')}</Label>
                       <Input
                         type="number"
                         value={width}
@@ -251,7 +252,7 @@ export function BatchProcessDialog({
                       />
                     </div>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <Label>세로 (px)</Label>
+                      <Label>{t('세로 (px)')}</Label>
                       <Input
                         type="number"
                         value={height}
@@ -265,7 +266,7 @@ export function BatchProcessDialog({
               )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <Label>맞춤 방식</Label>
+                <Label>{t('맞춤 방식')}</Label>
                 <Select value={fit} onValueChange={setFit} disabled={isProcessing}>
                   <SelectTrigger>
                     <SelectValue />
@@ -273,7 +274,7 @@ export function BatchProcessDialog({
                   <SelectContent>
                     {FIT_OPTIONS.map((f) => (
                       <SelectItem key={f.value} value={f.value}>
-                        {f.label}
+                        {t(f.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -285,7 +286,7 @@ export function BatchProcessDialog({
           {mode === 'transform' && (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <Label>회전</Label>
+                <Label>{t('회전')}</Label>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {[
                     { angle: 90, label: '90°', icon: RotateCw },
@@ -307,7 +308,7 @@ export function BatchProcessDialog({
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <Label>반전</Label>
+                <Label>{t('반전')}</Label>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <Button
                     variant={flipH ? 'default' : 'outline'}
@@ -317,7 +318,7 @@ export function BatchProcessDialog({
                     disabled={isProcessing}
                   >
                     <FlipHorizontal className="h-4 w-4" style={{ marginRight: 4 }} />
-                    좌우 반전
+                    {t('좌우 반전')}
                   </Button>
                   <Button
                     variant={flipV ? 'default' : 'outline'}
@@ -327,7 +328,7 @@ export function BatchProcessDialog({
                     disabled={isProcessing}
                   >
                     <FlipVertical className="h-4 w-4" style={{ marginRight: 4 }} />
-                    상하 반전
+                    {t('상하 반전')}
                   </Button>
                 </div>
               </div>
@@ -337,7 +338,7 @@ export function BatchProcessDialog({
           {mode === 'convert' && (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <Label>출력 포맷</Label>
+                <Label>{t('출력 포맷')}</Label>
                 <Select value={format} onValueChange={setFormat} disabled={isProcessing}>
                   <SelectTrigger>
                     <SelectValue />
@@ -353,7 +354,7 @@ export function BatchProcessDialog({
               </div>
               {isLossy && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <Label>품질: {quality}%</Label>
+                  <Label>{t('품질: {quality}%', { quality })}</Label>
                   <Slider
                     value={[quality]}
                     onValueChange={(v) => setQuality(v[0])}
@@ -379,7 +380,7 @@ export function BatchProcessDialog({
               background: 'var(--color-muted)'
             }}
           >
-            <Label style={{ fontWeight: 600 }}>저장 위치</Label>
+            <Label style={{ fontWeight: 600 }}>{t('저장 위치')}</Label>
             <label
               style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
             >
@@ -389,13 +390,13 @@ export function BatchProcessDialog({
                 onChange={() => setSaveMode('subfolder')}
                 disabled={isProcessing}
               />
-              <span className="text-sm">하위 폴더에 저장</span>
+              <span className="text-sm">{t('하위 폴더에 저장')}</span>
             </label>
             {saveMode === 'subfolder' && (
               <Input
                 value={subfolderName}
                 onChange={(e) => setSubfolderName(e.target.value)}
-                placeholder="폴더 이름"
+                placeholder={t('폴더 이름')}
                 disabled={isProcessing}
                 className="ml-6 w-auto"
               />
@@ -409,7 +410,7 @@ export function BatchProcessDialog({
                 onChange={() => setSaveMode('overwrite')}
                 disabled={isProcessing}
               />
-              <span className="text-sm">원본 덮어쓰기</span>
+              <span className="text-sm">{t('원본 덮어쓰기')}</span>
             </label>
             {saveMode === 'overwrite' && (
               <div
@@ -422,7 +423,7 @@ export function BatchProcessDialog({
                 }}
               >
                 <AlertTriangle style={{ width: 14, height: 14 }} />
-                <span className="text-xs">원본 파일이 덮어씌워집니다</span>
+                <span className="text-xs">{t('원본 파일이 덮어씌워집니다')}</span>
               </div>
             )}
           </div>
@@ -449,7 +450,10 @@ export function BatchProcessDialog({
               }}
             >
               <p className="text-sm font-medium">
-                완료: {results.filter((r) => r.success).length}/{results.length} 성공
+                {t('완료: {success}/{total} 성공', {
+                  success: results.filter((r) => r.success).length,
+                  total: results.length
+                })}
               </p>
               {results
                 .filter((r) => !r.success)
@@ -464,7 +468,7 @@ export function BatchProcessDialog({
 
         <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
           <Button variant="outline" onClick={handleClose} disabled={isProcessing} style={{ whiteSpace: 'nowrap' }}>
-            {results ? '닫기' : '취소'}
+            {results ? t('닫기') : t('취소')}
           </Button>
           {!results && (
             <Button
@@ -476,7 +480,7 @@ export function BatchProcessDialog({
               }
               style={{ whiteSpace: 'nowrap' }}
             >
-              {isProcessing ? '처리 중...' : '시작'}
+              {isProcessing ? t('처리 중...') : t('시작')}
             </Button>
           )}
         </div>

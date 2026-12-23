@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Shrink, Scan } from 'lucide
 import type { ImageInfo, FolderImages } from '@/lib/types'
 import { formatFileSize } from '@/lib/utils'
 import type { ViewMode } from '@/lib/view-scale'
+import { t } from '@/lib/i18n'
 
 interface StatusBarProps {
   image: ImageInfo | null
@@ -60,7 +61,7 @@ export function StatusBar({
           <span>{formatFileSize(image.size)}</span>
         </>
       ) : (
-        <span>이미지를 열어주세요</span>
+        <span>{t('이미지를 열어주세요')}</span>
       )}
 
       <div className="flex-1" />
@@ -72,11 +73,11 @@ export function StatusBar({
           className="h-6 gap-1 px-2 text-xs"
           aria-pressed={viewMode === 'fit'}
           disabled={zoomLocked || frameLocked}
-          title={viewMode === 'fit' ? '원본 크기로 보기' : '화면에 맞춰 보기'}
+          title={viewMode === 'fit' ? t('원본 크기로 보기') : t('화면에 맞춰 보기')}
           onClick={() => onViewModeChange(viewMode === 'fit' ? 'actual' : 'fit')}
         >
           {viewMode === 'fit' ? <Shrink className="h-3 w-3" /> : <Scan className="h-3 w-3" />}
-          {viewMode === 'fit' ? '화면 맞춤' : '원본 크기'}
+          {viewMode === 'fit' ? t('화면 맞춤') : t('원본 크기')}
         </Button>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onZoomOut} disabled={frameLocked}>
           <ZoomOut className="h-3 w-3" />
@@ -93,7 +94,7 @@ export function StatusBar({
         </Button>
         <label
           className="ml-1 flex items-center gap-1 whitespace-nowrap text-foreground"
-          title="다른 이미지를 열어도 현재 배율을 유지합니다"
+          title={t('다른 이미지를 열어도 현재 배율을 유지합니다')}
         >
           <input
             type="checkbox"
@@ -102,11 +103,11 @@ export function StatusBar({
             disabled={!image && !zoomLocked}
             onChange={(event) => onZoomLockedChange(event.currentTarget.checked)}
           />
-          배율 고정
+          {t('배율 고정')}
         </label>
         <label
           className="ml-1 flex items-center gap-1 whitespace-nowrap text-foreground"
-          title="현재 표시 영역에 다음 이미지를 맞춥니다"
+          title={t('현재 표시 영역에 다음 이미지를 맞춥니다')}
         >
           <input
             type="checkbox"
@@ -115,7 +116,7 @@ export function StatusBar({
             disabled={!image && !frameLocked}
             onChange={(event) => onFrameLockedChange(event.currentTarget.checked)}
           />
-          화면 고정
+          {t('화면 고정')}
         </label>
       </div>
 

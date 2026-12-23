@@ -37,9 +37,12 @@ function passthroughFragment({ children }) {
   return React.createElement(React.Fragment, null, children)
 }
 
+const i18nStub = { t: (key) => key }
+
 const printLayout = loadTsModule('tauri2/src/lib/print-layout.ts', {
   react: React,
-  'react/jsx-runtime': jsxRuntime
+  'react/jsx-runtime': jsxRuntime,
+  '@/lib/i18n': i18nStub
 })
 
 const dialogStubs = {
@@ -62,6 +65,7 @@ const selectStubs = {
 const { PrintDialog } = loadTsModule('tauri2/src/components/dialogs/PrintDialog.tsx', {
   react: React,
   'react/jsx-runtime': jsxRuntime,
+  '@/lib/i18n': i18nStub,
   '@/components/ui/dialog': dialogStubs,
   '@/components/ui/button': {
     Button: ({ children, variant, ...props }) =>

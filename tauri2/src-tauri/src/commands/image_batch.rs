@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::image_formats;
 use image::GenericImageView;
 use serde::{Deserialize, Serialize};
@@ -77,7 +78,7 @@ fn detect_format(path: &Path) -> Result<&'static str, String> {
         "exr" => "exr",
         "ff" | "farbfeld" => "ff",
         "qoi" => "qoi",
-        _ => return Err(format!("저장을 지원하지 않는 확장자: .{}", ext)),
+        _ => return Err(format!("{}: .{}", tr("저장을 지원하지 않는 확장자", "Cannot save files of this type"), ext)),
     };
     Ok(format)
 }
@@ -110,7 +111,7 @@ fn save_image_fmt(
     };
 
     if !fmt.writing_enabled() {
-        return Err(format!("저장을 지원하지 않는 포맷: {}", format));
+        return Err(format!("{}: {}", tr("저장을 지원하지 않는 포맷", "Cannot save in this format"), format));
     }
 
     match fmt {

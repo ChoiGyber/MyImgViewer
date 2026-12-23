@@ -9,6 +9,12 @@ import { startDrag } from '@crabnebula/tauri-plugin-drag'
 import { IMAGE_FILTER } from './constants'
 import { checkGitHubUpdate } from './update'
 import type { UpdateInfo } from './types'
+import { t, type Language } from '@/lib/i18n'
+
+/** Rust가 돌려주는 오류 메시지의 언어를 화면과 맞춘다. */
+export async function setBackendLanguage(language: Language): Promise<void> {
+  await invoke('set_language', { language })
+}
 
 const GITHUB_RELEASES_URL = 'https://github.com/ChoiGyber/MyImgViewer/releases'
 
@@ -16,7 +22,7 @@ const GITHUB_RELEASES_URL = 'https://github.com/ChoiGyber/MyImgViewer/releases'
 export async function openFileDialog(defaultPath?: string): Promise<string | null> {
   const result = await openDialog({
     defaultPath,
-    filters: [IMAGE_FILTER],
+    filters: [{ ...IMAGE_FILTER, name: t(IMAGE_FILTER.name) }],
     multiple: false
   })
   return result as string | null
@@ -24,7 +30,7 @@ export async function openFileDialog(defaultPath?: string): Promise<string | nul
 
 export async function openFilesDialog(): Promise<string[]> {
   const result = await openDialog({
-    filters: [IMAGE_FILTER],
+    filters: [{ ...IMAGE_FILTER, name: t(IMAGE_FILTER.name) }],
     multiple: true
   })
   if (!result) return []
@@ -206,7 +212,7 @@ export async function checkForUpdates(): Promise<UpdateInfo | null> {
         currentVersion,
         latestVersion: update.version,
         releaseName: `MyImgViewer ${update.version}`,
-        releaseNotes: update.body?.trim() || '릴리즈 노트가 없습니다.',
+        releaseNotes: update.body?.trim() || t('릴리즈 노트가 없습니다.'),
         releaseUrl: GITHUB_RELEASES_URL,
         publishedAt: update.date ?? null,
         canInstall: true

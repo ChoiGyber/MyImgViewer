@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
 use std::fs;
@@ -55,7 +56,8 @@ pub fn capture_get_screen_sources() -> Result<Vec<ScreenSource>, String> {
     for (i, screen) in screens.iter().enumerate() {
         let info = screen.display_info;
         let name = format!(
-            "모니터 {} ({}x{})",
+            "{} {} ({}x{})",
+            tr("모니터", "Monitor"),
             i + 1,
             info.width,
             info.height
@@ -161,13 +163,13 @@ pub fn capture_window_and_save(source_id: String) -> Result<CaptureResult, Strin
         .strip_prefix("window:")
         .unwrap_or(&source_id)
         .parse()
-        .map_err(|_| "잘못된 창 ID".to_string())?;
+        .map_err(|_| tr("잘못된 창 ID", "Invalid window ID").to_string())?;
 
     let windows = xcap::Window::all().map_err(|e| e.to_string())?;
     let window = windows
         .into_iter()
         .find(|w| w.id().map(|wid| wid == id).unwrap_or(false))
-        .ok_or("창을 찾을 수 없습니다")?;
+        .ok_or(tr("창을 찾을 수 없습니다", "Window not found"))?;
 
     let img = window.capture_image().map_err(|e| e.to_string())?;
     let dyn_img = image::DynamicImage::ImageRgba8(img);
@@ -190,11 +192,11 @@ pub fn capture_window_and_save(source_id: String) -> Result<CaptureResult, Strin
 #[tauri::command]
 pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
     let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
-    let screen = screens.first().ok_or("스크린을 찾을 수 없습니다")?;
+    let screen = screens.first().ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
 
     let capture = screen.capture().map_err(|e| e.to_string())?;
     let rgba = image::RgbaImage::from_raw(capture.width(), capture.height(), capture.into_raw())
-        .ok_or("이미지 변환 실패")?;
+        .ok_or(tr("이미지 변환 실패", "Image conversion failed"))?;
     let dyn_img = image::DynamicImage::ImageRgba8(rgba);
 
     let screenshots_dir = get_screenshots_dir()?;
@@ -228,12 +230,12 @@ pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
 pub fn capture_screen(screen_index: Option<usize>) -> Result<ScreenCaptureData, String> {
     let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
     let idx = screen_index.unwrap_or(0);
-    let screen = screens.get(idx).or(screens.first()).ok_or("스크린을 찾을 수 없습니다")?;
+    let screen = screens.get(idx).or(screens.first()).ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
 
     let info = screen.display_info;
     let capture = screen.capture().map_err(|e| e.to_string())?;
     let rgba = image::RgbaImage::from_raw(capture.width(), capture.height(), capture.into_raw())
-        .ok_or("이미지 변환 실패")?;
+        .ok_or(tr("이미지 변환 실패", "Image conversion failed"))?;
     let dyn_img = image::DynamicImage::ImageRgba8(rgba);
 
     let mut buf = Cursor::new(Vec::new());
@@ -263,7 +265,7 @@ pub fn capture_crop_and_save(
     let b64 = data_url
         .split(",")
         .nth(1)
-        .ok_or("잘못된 data URL")?;
+        .ok_or(tr("잘못된 이미지 데이터", "Invalid image data"))?;
     let data = STANDARD.decode(b64).map_err(|e| e.to_string())?;
     let img = image::load_from_memory(&data).map_err(|e| e.to_string())?;
 
@@ -293,7 +295,8 @@ pub fn capture_crop_and_save(
 }
 
 fn get_screenshots_dir() -> Result<String, String> {
-    let pics = dirs::picture_dir().ok_or("Pictures 디렉토리를 찾을 수 없습니다")?;
+    let pics = dirs::picture_dir()
+        .ok_or(tr("사진 폴더를 찾을 수 없습니다", "Could not find the Pictures folder"))?;
     let dir = pics.join("Screenshots");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.to_string_lossy().to_string())

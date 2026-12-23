@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Download, ExternalLink } from 'lucide-react'
 import type { UpdateInfo } from '@/lib/types'
+import { getLanguage, t } from '@/lib/i18n'
 
 interface UpdateDialogProps {
   open: boolean
@@ -28,17 +29,17 @@ export function UpdateDialog({
   if (!update) return null
 
   const publishedAt = update.publishedAt
-    ? new Date(update.publishedAt).toLocaleDateString('ko-KR')
+    ? new Date(update.publishedAt).toLocaleDateString(getLanguage() === 'ko' ? 'ko-KR' : 'en-US')
     : null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>새 버전 {update.latestVersion} 사용 가능</DialogTitle>
+          <DialogTitle>{t('새 버전 {version} 사용 가능', { version: update.latestVersion })}</DialogTitle>
           <DialogDescription>
-            현재 버전 {update.currentVersion}
-            {publishedAt ? ` · 릴리즈 ${publishedAt}` : ''}
+            {t('현재 버전 {version}', { version: update.currentVersion })}
+            {publishedAt ? ` · ${t('릴리즈 {date}', { date: publishedAt })}` : ''}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,17 +64,17 @@ export function UpdateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            나중에
+            {t('나중에')}
           </Button>
           {onInstallUpdate && (
             <Button onClick={onInstallUpdate}>
               <Download className="h-4 w-4" />
-              업데이트 설치
+              {t('업데이트 설치')}
             </Button>
           )}
           <Button onClick={onOpenRelease}>
             <ExternalLink className="h-4 w-4" />
-            다운로드 페이지 열기
+            {t('다운로드 페이지 열기')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -31,6 +31,7 @@ import {
   type PrintRotation,
   type PrintScaleMode
 } from '@/lib/print-layout'
+import { t } from '@/lib/i18n'
 
 interface PrintDialogProps {
   open: boolean
@@ -108,7 +109,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
     <Dialog open={open} onOpenChange={(next) => !printing && onOpenChange(next)}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>프린트</DialogTitle>
+          <DialogTitle>{t('프린트')}</DialogTitle>
           <DialogDescription>{image.fileName}</DialogDescription>
         </DialogHeader>
 
@@ -120,7 +121,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             alignItems: 'center'
           }}
         >
-          <Label>용지</Label>
+          <Label>{t('용지')}</Label>
           <Select
             value={paperSize}
             onValueChange={(value) => setPaperSize(value as PrintPaperSize)}
@@ -138,7 +139,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             </SelectContent>
           </Select>
 
-          <Label>방향</Label>
+          <Label>{t('방향')}</Label>
           <Select
             value={orientation}
             onValueChange={(value) => setOrientation(value as PrintOptions['orientation'])}
@@ -148,12 +149,12 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="portrait">세로</SelectItem>
-              <SelectItem value="landscape">가로</SelectItem>
+              <SelectItem value="portrait">{t('세로')}</SelectItem>
+              <SelectItem value="landscape">{t('가로')}</SelectItem>
             </SelectContent>
           </Select>
 
-          <Label>회전</Label>
+          <Label>{t('회전')}</Label>
           <Select
             value={String(rotation)}
             onValueChange={(value) => setRotation(Number(value) as PrintRotation)}
@@ -165,13 +166,13 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             <SelectContent>
               {PRINT_ROTATIONS.map((item) => (
                 <SelectItem key={item.value} value={String(item.value)}>
-                  {item.label}
+                  {t(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
 
-          <Label>출력 방식</Label>
+          <Label>{t('출력 방식')}</Label>
           <Select
             value={scaleMode}
             onValueChange={(value) => setScaleMode(value as PrintScaleMode)}
@@ -183,13 +184,13 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             <SelectContent>
               {PRINT_SCALE_MODES.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+                  {t(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
 
-          <Label>매수</Label>
+          <Label>{t('매수')}</Label>
           <Input
             type="number"
             min={1}
@@ -217,7 +218,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
           }}
         >
           <div
-            aria-label={`${selectedPaper.label} 미리보기`}
+            aria-label={t('{paper} 미리보기', { paper: selectedPaper.label })}
             style={{
               aspectRatio: paperAspectRatio,
               height: '100%',
@@ -255,11 +256,11 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             disabled={printing}
             style={cancelActionButtonStyle}
           >
-            취소
+            {t('취소')}
           </Button>
           <Button onClick={handlePrint} disabled={printing} style={printActionButtonStyle}>
             <Printer className="h-4 w-4" />
-            {printing ? '준비 중...' : '프린트'}
+            {printing ? t('준비 중...') : t('프린트')}
           </Button>
         </div>
       </DialogContent>

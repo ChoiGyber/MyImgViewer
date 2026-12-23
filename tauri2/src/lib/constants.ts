@@ -1,3 +1,5 @@
+import { type MessageKey } from '@/lib/i18n'
+
 export const OUTPUT_FORMATS = [
   { value: 'jpeg', label: 'JPEG (.jpg)' },
   { value: 'png', label: 'PNG (.png)' },
@@ -32,6 +34,6 @@ export const IMAGE_FILE_EXTENSIONS = [
 export const IMAGE_EXTENSIONS = IMAGE_FILE_EXTENSIONS.map((ext) => `.${ext}`)
 
 export const IMAGE_FILTER = {
-  name: '이미지 파일',
+  name: '이미지 파일' as MessageKey,
   extensions: [...IMAGE_FILE_EXTENSIONS]
 }

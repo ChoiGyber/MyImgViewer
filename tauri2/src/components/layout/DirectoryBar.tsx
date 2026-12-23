@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getParentDir, getPathSegments } from '@/lib/utils'
 import { ChevronUp, FolderOpen, ChevronRight } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 interface DirectoryBarProps {
   currentPath: string
@@ -40,7 +41,7 @@ export function DirectoryBar({
             <ChevronUp className="h-4 w-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>상위 폴더</TooltipContent>
+        <TooltipContent>{t('상위 폴더')}</TooltipContent>
       </Tooltip>
 
       <div className="flex items-center gap-0.5 flex-1 overflow-hidden">
@@ -64,7 +65,7 @@ export function DirectoryBar({
             <FolderOpen className="h-4 w-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>폴더 열기</TooltipContent>
+        <TooltipContent>{t('폴더 열기')}</TooltipContent>
       </Tooltip>
     </div>
   )

@@ -14,6 +14,7 @@
     "release:tauri-latest-json": "node scripts/generate-tauri-latest-json.mjs",
     "verify:folder-batch": "node scripts/verify-folder-batch-actions.mjs",
     "verify:print-layout": "node scripts/verify-print-layout.mjs",
+    "verify:i18n": "node scripts/verify-i18n.mjs",
     "verify:view-scale": "node scripts/verify-view-scale.mjs",
     "verify:tauri-print-dialog-ui": "node scripts/verify-tauri-print-dialog-ui.mjs",
     "verify:tauri-keyboard-shortcuts": "node scripts/verify-tauri-keyboard-shortcuts.mjs",

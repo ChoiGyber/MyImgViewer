@@ -48,12 +48,14 @@ import {
   installAvailableUpdate
 } from '@/lib/api'
 import type { UpdateInfo } from '@/lib/types'
+import { setLanguage, t, useLanguage } from '@/lib/i18n'
 
 function App(): React.JSX.Element {
   const viewer = useImageViewer()
   const imageCanvasRef = useRef<HTMLDivElement | null>(null)
 
   const { isDark, toggle: toggleTheme } = useTheme()
+  const language = useLanguage()
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [convertOpen, setConvertOpen] = useState(false)
@@ -161,7 +163,7 @@ function App(): React.JSX.Element {
         setFolderBrowserDir(result.screenshotsDir)
         setFolderBrowserOpen(true)
       } catch (err) {
-        alert(`캡쳐 실패: ${typeof err === 'string' ? err : (err as Error).message}`)
+        alert(t('캡쳐 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
       }
     },
     [viewer.loadImage]
@@ -178,7 +180,7 @@ function App(): React.JSX.Element {
       setFolderBrowserOpen(true)
     } catch (err) {
       await showMainWindow()
-      alert(`캡쳐 실패: ${(err as Error).message}`)
+      alert(t('캡쳐 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.loadImage])
 
@@ -198,7 +200,7 @@ function App(): React.JSX.Element {
       setRectCaptureData(screenData)
     } catch (err) {
       await showMainWindow()
-      alert(`캡쳐 실패: ${(err as Error).message}`)
+      alert(t('캡쳐 실패: {error}', { error: (err as Error).message }))
     }
   }, [])
 
@@ -223,7 +225,7 @@ function App(): React.JSX.Element {
       } catch (err) {
         await exitFullscreen()
         setRectCaptureData(null)
-        alert(`캡쳐 저장 실패: ${(err as Error).message}`)
+        alert(t('캡쳐 저장 실패: {error}', { error: (err as Error).message }))
       }
     },
     [rectCaptureData, viewer.loadImage]
@@ -247,7 +249,7 @@ function App(): React.JSX.Element {
       })
       await viewer.reloadCurrent()
     } catch (err) {
-      alert(`회전 실패: ${(err as Error).message}`)
+      alert(t('회전 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.image, viewer.reloadCurrent])
 
@@ -262,7 +264,7 @@ function App(): React.JSX.Element {
       })
       await viewer.reloadCurrent()
     } catch (err) {
-      alert(`회전 실패: ${(err as Error).message}`)
+      alert(t('회전 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.image, viewer.reloadCurrent])
 
@@ -281,7 +283,7 @@ function App(): React.JSX.Element {
       })
       await viewer.reloadCurrent()
     } catch (err) {
-      alert(`크기 줄이기 실패: ${(err as Error).message}`)
+      alert(t('크기 줄이기 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.image, viewer.reloadCurrent])
 
@@ -302,7 +304,7 @@ function App(): React.JSX.Element {
     try {
       await imageCopyToClipboard(viewer.image.filePath)
     } catch (err) {
-      alert(`복사 실패: ${(err as Error).message}`)
+      alert(t('복사 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.image])
 
@@ -312,7 +314,7 @@ function App(): React.JSX.Element {
       try {
         await imageStartDrag(viewer.image.filePath, iconDataUrl)
       } catch (err) {
-        alert(`드래그 실패: ${err instanceof Error ? err.message : String(err)}`)
+        alert(t('드래그 실패: {error}', { error: err instanceof Error ? err.message : String(err) }))
       }
     },
     [viewer.image]
@@ -320,7 +322,7 @@ function App(): React.JSX.Element {
 
   const handleDeleteImage = useCallback(async () => {
     if (!viewer.image) return
-    const ok = confirm(`"${viewer.image.fileName}"을(를) 휴지통으로 이동하시겠습니까?`)
+    const ok = confirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: viewer.image.fileName }))
     if (!ok) return
     try {
       await imageDelete(viewer.image.filePath)
@@ -333,7 +335,7 @@ function App(): React.JSX.Element {
         viewer.clearImage()
       }
     } catch (err) {
-      alert(`삭제 실패: ${(err as Error).message}`)
+      alert(t('삭제 실패: {error}', { error: (err as Error).message }))
     }
   }, [viewer.image, viewer.folderImages, viewer.loadImage, viewer.clearImage])
 
@@ -405,11 +407,11 @@ function App(): React.JSX.Element {
         setUpdateInfo(info)
         setUpdateOpen(true)
       } else {
-        alert('현재 최신 버전을 사용 중입니다.')
+        alert(t('현재 최신 버전을 사용 중입니다.'))
       }
     } catch (err) {
       console.warn('[update] manual check failed', err)
-      alert('업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+      alert(t('업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.'))
     } finally {
       setCheckingForUpdates(false)
     }
@@ -428,7 +430,7 @@ function App(): React.JSX.Element {
         setUpdateOpen(false)
       }
     } catch (err) {
-      alert(`업데이트 설치 실패: ${typeof err === 'string' ? err : (err as Error).message}`)
+      alert(t('업데이트 설치 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
     }
   }, [])
 
@@ -442,7 +444,7 @@ function App(): React.JSX.Element {
       refreshFolderBrowser()
       if (viewer.image?.filePath === filePath) await viewer.reloadCurrent()
     } catch (err) {
-      alert(`회전 실패: ${(err as Error).message}`)
+      alert(t('회전 실패: {error}', { error: (err as Error).message }))
     }
   }, [refreshFolderBrowser, viewer.image, viewer.reloadCurrent])
 
@@ -453,7 +455,7 @@ function App(): React.JSX.Element {
       refreshFolderBrowser()
       if (viewer.image?.filePath === filePath) await viewer.reloadCurrent()
     } catch (err) {
-      alert(`회전 실패: ${(err as Error).message}`)
+      alert(t('회전 실패: {error}', { error: (err as Error).message }))
     }
   }, [refreshFolderBrowser, viewer.image, viewer.reloadCurrent])
 
@@ -471,7 +473,7 @@ function App(): React.JSX.Element {
       refreshFolderBrowser()
       if (viewer.image?.filePath === filePath) await viewer.reloadCurrent()
     } catch (err) {
-      alert(`크기 줄이기 실패: ${(err as Error).message}`)
+      alert(t('크기 줄이기 실패: {error}', { error: (err as Error).message }))
     }
   }, [refreshFolderBrowser, viewer.image, viewer.reloadCurrent])
 
@@ -488,13 +490,13 @@ function App(): React.JSX.Element {
     try {
       await imageCopyToClipboard(filePath)
     } catch (err) {
-      alert(`복사 실패: ${(err as Error).message}`)
+      alert(t('복사 실패: {error}', { error: (err as Error).message }))
     }
   }, [])
 
   const handleListDelete = useCallback(async (filePath: string) => {
     const fileName = filePath.replace(/\\/g, '/').split('/').pop() || filePath
-    const ok = confirm(`"${fileName}"을(를) 휴지통으로 이동하시겠습니까?`)
+    const ok = confirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: fileName }))
     if (!ok) return
     try {
       await imageDelete(filePath)
@@ -509,7 +511,7 @@ function App(): React.JSX.Element {
         }
       }
     } catch (err) {
-      alert(`삭제 실패: ${(err as Error).message}`)
+      alert(t('삭제 실패: {error}', { error: (err as Error).message }))
     }
   }, [refreshFolderBrowser, viewer.image, viewer.folderImages, viewer.loadImage])
 
@@ -531,6 +533,8 @@ function App(): React.JSX.Element {
             onCaptureRect={handleStartRectCapture}
             onPrint={() => setPrintOpen(true)}
             onToggleTheme={toggleTheme}
+            language={language}
+            onToggleLanguage={() => setLanguage(language === 'ko' ? 'en' : 'ko')}
             onToggleSidebar={toggleSidebar}
             previewOpen={previewOpen}
             onTogglePreview={() => setPreviewOpen((v) => !v)}
@@ -638,7 +642,7 @@ function App(): React.JSX.Element {
               zIndex: 40
             }}
           >
-            <div className="text-sm text-muted-foreground">불러오는 중...</div>
+            <div className="text-sm text-muted-foreground">{t('불러오는 중...')}</div>
           </div>
         )}
         {viewer.error && (

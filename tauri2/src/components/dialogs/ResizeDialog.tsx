@@ -15,6 +15,7 @@ import { Link, Unlink } from 'lucide-react'
 import { RESIZE_PRESETS, FIT_OPTIONS } from '@/lib/constants'
 import { saveFileDialog, imageResize } from '@/lib/api'
 import type { ImageInfo } from '@/lib/types'
+import { t } from '@/lib/i18n'
 
 interface ResizeDialogProps {
   open: boolean
@@ -69,7 +70,7 @@ export function ResizeDialog({
     const ext = image.fileName.split('.').pop() || 'png'
     const defaultName = image.fileName.replace(/\.[^.]+$/, `_resized.${ext}`)
     const outputPath = await saveFileDialog(defaultName, [
-      { name: '이미지 파일', extensions: [ext] }
+      { name: t('이미지 파일'), extensions: [ext] }
     ])
     if (!outputPath) return
 
@@ -85,7 +86,7 @@ export function ResizeDialog({
       onOpenChange(false)
       onReload()
     } catch (err) {
-      alert(`크기 조절 실패: ${(err as Error).message}`)
+      alert(t('크기 조절 실패: {error}', { error: (err as Error).message }))
     } finally {
       setSaving(false)
     }
@@ -95,9 +96,9 @@ export function ResizeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>크기 조절</DialogTitle>
+          <DialogTitle>{t('크기 조절')}</DialogTitle>
           <DialogDescription>
-            원본: {image.width} x {image.height}
+            {t('원본: {width} x {height}', { width: image.width, height: image.height })}
           </DialogDescription>
         </DialogHeader>
 
@@ -112,7 +113,7 @@ export function ResizeDialog({
 
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <Label>가로 (px)</Label>
+              <Label>{t('가로 (px)')}</Label>
               <Input
                 type="number"
                 value={width}
@@ -129,7 +130,7 @@ export function ResizeDialog({
               {lockRatio ? <Link className="h-4 w-4" /> : <Unlink className="h-4 w-4" />}
             </Button>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <Label>세로 (px)</Label>
+              <Label>{t('세로 (px)')}</Label>
               <Input
                 type="number"
                 value={height}
@@ -140,7 +141,7 @@ export function ResizeDialog({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <Label>맞춤 방식</Label>
+            <Label>{t('맞춤 방식')}</Label>
             <Select value={fit} onValueChange={setFit}>
               <SelectTrigger>
                 <SelectValue />
@@ -148,7 +149,7 @@ export function ResizeDialog({
               <SelectContent>
                 {FIT_OPTIONS.map((f) => (
                   <SelectItem key={f.value} value={f.value}>
-                    {f.label}
+                    {t(f.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -158,10 +159,10 @@ export function ResizeDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            취소
+            {t('취소')}
           </Button>
           <Button onClick={handleSave} disabled={saving || (width <= 0 && height <= 0)}>
-            {saving ? '처리 중...' : '저장'}
+            {saving ? t('처리 중...') : t('저장')}
           </Button>
         </DialogFooter>
       </DialogContent>

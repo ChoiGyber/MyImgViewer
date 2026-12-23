@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n'
+
 export interface GitHubRelease {
   tag_name?: string
   name?: string | null
@@ -50,7 +52,7 @@ export function isNewerVersion(latestVersion: string, currentVersion: string): b
 
 export function normalizeReleaseNotes(body?: string | null): string {
   const text = (body ?? '').replace(/\r\n/g, '\n').trim()
-  if (!text) return '릴리즈 노트가 없습니다.'
+  if (!text) return t('릴리즈 노트가 없습니다.')
   return text
     .split('\n')
     .map((line) => line.replace(/^#{1,6}\s+/, '').trimEnd())
@@ -82,7 +84,7 @@ export async function checkGitHubUpdate(currentVersion: string): Promise<UpdateI
   })
   if (response.status === 404) return null
   if (!response.ok) {
-    throw new Error(`업데이트 확인 실패: ${response.status} ${response.statusText}`)
+    throw new Error(t('업데이트 확인 실패: {status} {statusText}', { status: response.status, statusText: response.statusText }))
   }
   return createUpdateInfo((await response.json()) as GitHubRelease, currentVersion)
 }

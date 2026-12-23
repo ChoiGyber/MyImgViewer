@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{DynamicImage, GenericImageView, ImageFormat, RgbaImage};
 use std::fs;
@@ -86,13 +87,13 @@ pub fn decode_image(data: &[u8], ext: &str) -> Result<Option<DynamicImage>, Stri
             eprintln!("[image] metadata decode failed for .{}: {}", ext, err);
             Ok(None)
         }
-        Err(err) => Err(format!("이미지 디코딩 실패(.{}): {}", ext, err)),
+        Err(err) => Err(format!("{} (.{}): {}", tr("이미지 디코딩 실패", "Could not decode the image"), ext, err)),
     }
 }
 
 pub fn decode_raster_image(data: &[u8], ext: &str) -> Result<DynamicImage, String> {
     decode_image(data, ext)?
-        .ok_or_else(|| format!(".{} 파일은 픽셀 편집 기능에서 지원하지 않습니다", ext))
+        .ok_or_else(|| format!("{}: .{}", tr("편집을 지원하지 않는 파일 형식", "Editing is not supported for this file type"), ext))
 }
 
 pub fn load_raster_image(path: &Path) -> Result<DynamicImage, String> {
@@ -112,24 +113,24 @@ pub fn data_url_for_display(
     }
 
     let img =
-        decoded.ok_or_else(|| format!("표시용 변환에 필요한 디코딩 결과가 없습니다: .{}", ext))?;
+        decoded.ok_or_else(|| format!("{}: .{}", tr("이미지를 표시할 수 없습니다", "Could not display the image"), ext))?;
     dynamic_image_to_png_data_url(img)
 }
 
 pub fn dynamic_image_to_png_data_url(img: &DynamicImage) -> Result<String, String> {
     let mut buf = Cursor::new(Vec::new());
     img.write_to(&mut buf, ImageFormat::Png)
-        .map_err(|e| format!("PNG 변환 실패: {}", e))?;
+        .map_err(|e| format!("{}: {}", tr("PNG 변환 실패", "PNG conversion failed"), e))?;
     let b64 = STANDARD.encode(buf.into_inner());
     Ok(format!("data:image/png;base64,{}", b64))
 }
 
 fn decode_heif(data: &[u8]) -> Result<DynamicImage, String> {
     let decoded =
-        heif_oxide::decode_bytes(data).map_err(|e| format!("HEIC/HEIF 디코딩 실패: {}", e))?;
+        heif_oxide::decode_bytes(data).map_err(|e| format!("{}: {}", tr("HEIC/HEIF 디코딩 실패", "Could not decode HEIC/HEIF"), e))?;
     let rgba = decoded.to_rgba8();
     let image = RgbaImage::from_raw(decoded.width, decoded.height, rgba)
-        .ok_or_else(|| "HEIC/HEIF 픽셀 버퍼 크기가 올바르지 않습니다".to_string())?;
+        .ok_or_else(|| tr("HEIC/HEIF 픽셀 데이터가 올바르지 않습니다", "Invalid HEIC/HEIF pixel data").to_string())?;
     Ok(DynamicImage::ImageRgba8(image))
 }
 

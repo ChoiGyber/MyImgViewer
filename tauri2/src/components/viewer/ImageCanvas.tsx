@@ -4,6 +4,7 @@ import type { ImageInfo } from '@/lib/types'
 import { getParentDir } from '@/lib/utils'
 import { copyPathToClipboard } from '@/lib/clipboard'
 import { type FixedFrame, type ViewMode, getBaseScale, getFixedFrameLayout } from '@/lib/view-scale'
+import { t } from '@/lib/i18n'
 
 interface ContextMenuState {
   x: number
@@ -189,15 +190,15 @@ export function ImageCanvas({
   if (!image) return <div />
 
   const menuItems = [
-    { label: '왼쪽 회전', icon: RotateCcw, action: onRotateLeft },
-    { label: '오른쪽 회전', icon: RotateCw, action: onRotateRight },
-    { label: '크기 줄이기', icon: Minimize2, action: onResize },
-    { label: '포맷 변환', icon: RefreshCw, action: onConvert },
-    { label: '프린트', icon: Printer, action: onPrint },
-    { label: '복사하기', icon: Copy, action: onCopy },
-    { label: '이미지 경로 복사', icon: Link, action: () => copyPathToClipboard(image.filePath) },
-    { label: '폴더 경로 복사', icon: FolderOpen, action: () => copyPathToClipboard(getParentDir(image.filePath)) },
-    { label: '삭제', icon: Trash2, action: onDelete, danger: true }
+    { label: t('왼쪽 회전'), icon: RotateCcw, action: onRotateLeft },
+    { label: t('오른쪽 회전'), icon: RotateCw, action: onRotateRight },
+    { label: t('크기 줄이기'), icon: Minimize2, action: onResize },
+    { label: t('포맷 변환'), icon: RefreshCw, action: onConvert },
+    { label: t('프린트'), icon: Printer, action: onPrint },
+    { label: t('복사하기'), icon: Copy, action: onCopy },
+    { label: t('이미지 경로 복사'), icon: Link, action: () => copyPathToClipboard(image.filePath) },
+    { label: t('폴더 경로 복사'), icon: FolderOpen, action: () => copyPathToClipboard(getParentDir(image.filePath)) },
+    { label: t('삭제'), icon: Trash2, action: onDelete, danger: true }
   ]
 
   return (
@@ -211,7 +212,7 @@ export function ImageCanvas({
       onMouseLeave={() => setIsPanning(false)}
       onContextMenu={handleContextMenu}
       style={{ cursor: isPanning ? 'grabbing' : 'grab', position: 'relative' }}
-      title={onDragOut ? '드래그해서 다른 창으로 옮기기 (확대 중엔 Ctrl+드래그)' : undefined}
+      title={onDragOut ? t('드래그해서 다른 창으로 옮기기 (확대 중엔 Ctrl+드래그)') : undefined}
     >
       <img
         ref={imgRef}

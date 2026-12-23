@@ -106,6 +106,7 @@ const context = {
     if (id === '@/lib/utils') return { getParentDir: () => 'C:/' }
     if (id === '@/lib/view-scale') return { parseFixedFrame: () => null }
     if (id === '@/lib/types') return {}
+    if (id === '@/lib/i18n') return { t: (key) => key, useLanguage: () => 'ko', setLanguage: () => undefined }
     if (id.startsWith('@/components/')) return componentModules
     throw new Error(`Unexpected dependency while loading App shortcut wiring: ${id}`)
   }

@@ -19,11 +19,16 @@ import {
   Download,
   Printer
 } from 'lucide-react'
+import { t, type Language } from '@/lib/i18n'
 
 // Labels collapse to icon-only (tooltips remain) when the window is too narrow for them
 function ToolbarLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <span className="hidden lg:inline">{children}</span>
 }
+
+// 영어 화면에서도 한국어로 보여야 하므로 번역하지 않는다
+const SWITCH_TO_KOREAN = '한국어로 전환'
+const KOREAN_SHORT = '한'
 
 interface ToolbarProps {
   hasImage: boolean
@@ -39,6 +44,8 @@ interface ToolbarProps {
   onCaptureRect: () => void
   onPrint: () => void
   onToggleTheme: () => void
+  language: Language
+  onToggleLanguage: () => void
   onToggleSidebar: () => void
   previewOpen: boolean
   onTogglePreview: () => void
@@ -61,6 +68,8 @@ export function Toolbar({
   onCaptureRect,
   onPrint,
   onToggleTheme,
+  language,
+  onToggleLanguage,
   onToggleSidebar,
   previewOpen,
   onTogglePreview,
@@ -68,7 +77,7 @@ export function Toolbar({
   checkingForUpdates,
   onCheckForUpdates
 }: ToolbarProps): React.JSX.Element {
-  const updateLabel = checkingForUpdates ? '업데이트 확인 중' : '업데이트 확인'
+  const updateLabel = checkingForUpdates ? t('업데이트 확인 중') : t('업데이트 확인')
 
   return (
     <div className="flex items-center gap-1 py-1.5 pr-4 border-b bg-background" style={{ paddingLeft: 10 }}>
@@ -82,7 +91,7 @@ export function Toolbar({
             )}
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{sidebarOpen ? '사이드바 닫기' : '사이드바 열기'}</TooltipContent>
+        <TooltipContent>{sidebarOpen ? t('사이드바 닫기') : t('사이드바 열기')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -91,10 +100,10 @@ export function Toolbar({
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onOpen}>
             <FolderOpen className="h-4 w-4" />
-            <ToolbarLabel>열기</ToolbarLabel>
+            <ToolbarLabel>{t('열기')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>파일 열기 (Ctrl+O / ⌘O)</TooltipContent>
+        <TooltipContent>{t('파일 열기 (Ctrl+O / ⌘O)')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -103,30 +112,30 @@ export function Toolbar({
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onConvert} disabled={!hasImage}>
             <RefreshCw className="h-4 w-4" />
-            <ToolbarLabel>변환</ToolbarLabel>
+            <ToolbarLabel>{t('변환')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>포맷 변환</TooltipContent>
+        <TooltipContent>{t('포맷 변환')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onResize} disabled={!hasImage}>
             <Maximize className="h-4 w-4" />
-            <ToolbarLabel>크기조절</ToolbarLabel>
+            <ToolbarLabel>{t('크기조절')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>크기 조절</TooltipContent>
+        <TooltipContent>{t('크기 조절')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onRotateFlip} disabled={!hasImage}>
             <RotateCw className="h-4 w-4" />
-            <ToolbarLabel>회전/반전</ToolbarLabel>
+            <ToolbarLabel>{t('회전/반전')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>회전/반전</TooltipContent>
+        <TooltipContent>{t('회전/반전')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -135,10 +144,10 @@ export function Toolbar({
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onBatchResize}>
             <Layers className="h-4 w-4" />
-            <ToolbarLabel>일괄 크기줄이기</ToolbarLabel>
+            <ToolbarLabel>{t('일괄 크기줄이기')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>여러 이미지 일괄 크기 줄이기</TooltipContent>
+        <TooltipContent>{t('여러 이미지 일괄 크기 줄이기')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -147,10 +156,10 @@ export function Toolbar({
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onPrint} disabled={!hasImage}>
             <Printer className="h-4 w-4" />
-            <ToolbarLabel>프린트</ToolbarLabel>
+            <ToolbarLabel>{t('프린트')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>현재 이미지 프린트</TooltipContent>
+        <TooltipContent>{t('현재 이미지 프린트')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -159,30 +168,30 @@ export function Toolbar({
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onCaptureFullScreen}>
             <Monitor className="h-4 w-4" />
-            <ToolbarLabel>전체화면캡쳐</ToolbarLabel>
+            <ToolbarLabel>{t('전체화면캡쳐')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>전체 화면 캡쳐</TooltipContent>
+        <TooltipContent>{t('전체 화면 캡쳐')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onCaptureWindow}>
             <AppWindow className="h-4 w-4" />
-            <ToolbarLabel>창캡쳐</ToolbarLabel>
+            <ToolbarLabel>{t('창캡쳐')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>실행 중인 창 캡쳐</TooltipContent>
+        <TooltipContent>{t('실행 중인 창 캡쳐')}</TooltipContent>
       </Tooltip>
 
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="sm" className="px-2" onClick={onCaptureRect}>
             <Square className="h-4 w-4" />
-            <ToolbarLabel>사각형캡쳐</ToolbarLabel>
+            <ToolbarLabel>{t('사각형캡쳐')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>사각형 영역 캡쳐</TooltipContent>
+        <TooltipContent>{t('사각형 영역 캡쳐')}</TooltipContent>
       </Tooltip>
 
       <div className="flex-1" />
@@ -199,10 +208,10 @@ export function Toolbar({
             onClick={onCheckForUpdates}
           >
             <Download className="h-4 w-4" />
-            <ToolbarLabel>업데이트</ToolbarLabel>
+            <ToolbarLabel>{t('업데이트')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{updateAvailable ? '새 버전 변경 내역 보기' : updateLabel}</TooltipContent>
+        <TooltipContent>{updateAvailable ? t('새 버전 변경 내역 보기') : updateLabel}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
@@ -215,13 +224,30 @@ export function Toolbar({
             ) : (
               <PanelRightOpen className="h-4 w-4" />
             )}
-            <ToolbarLabel>미리보기</ToolbarLabel>
+            <ToolbarLabel>{t('미리보기')}</ToolbarLabel>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{previewOpen ? '미리보기 닫기' : '미리보기 열기'}</TooltipContent>
+        <TooltipContent>{previewOpen ? t('미리보기 닫기') : t('미리보기 열기')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />
+
+      {/* 지금 언어를 모르는 사람도 찾을 수 있게 바꿀 언어로 적는다 */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-xs"
+            lang={language === 'ko' ? 'en' : 'ko'}
+            aria-label={language === 'ko' ? 'Switch to English' : SWITCH_TO_KOREAN}
+            onClick={onToggleLanguage}
+          >
+            {language === 'ko' ? 'EN' : KOREAN_SHORT}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{language === 'ko' ? 'Switch to English' : SWITCH_TO_KOREAN}</TooltipContent>
+      </Tooltip>
 
       <Tooltip>
         <TooltipTrigger asChild>
@@ -229,7 +255,7 @@ export function Toolbar({
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{isDark ? '라이트 모드' : '다크 모드'}</TooltipContent>
+        <TooltipContent>{isDark ? t('라이트 모드') : t('다크 모드')}</TooltipContent>
       </Tooltip>
     </div>
   )

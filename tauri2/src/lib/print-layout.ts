@@ -1,3 +1,5 @@
+import { t, type MessageKey } from '@/lib/i18n'
+
 export type PrintRotation = 0 | 90 | 180 | 270
 export type PrintScaleMode = 'fitRatio' | 'fillPaper' | 'cover' | 'actualSize'
 export type PrintPaperSize = 'a4' | 'letter' | 'legal' | 'a3' | 'a5'
@@ -50,14 +52,14 @@ export const PRINT_PAPER_SIZES: PrintPaperDefinition[] = [
   { value: 'a5', label: 'A5 (148 x 210mm)', widthMm: 148, heightMm: 210 }
 ]
 
-export const PRINT_ROTATIONS: { value: PrintRotation; label: string }[] = [
+export const PRINT_ROTATIONS: { value: PrintRotation; label: MessageKey }[] = [
   { value: 0, label: '회전 없음' },
   { value: 90, label: '오른쪽 90도' },
   { value: 180, label: '180도' },
   { value: 270, label: '왼쪽 90도' }
 ]
 
-export const PRINT_SCALE_MODES: { value: PrintScaleMode; label: string }[] = [
+export const PRINT_SCALE_MODES: { value: PrintScaleMode; label: MessageKey }[] = [
   { value: 'cover', label: '비율 유지하고 용지에 꽉 채우기' },
   { value: 'fitRatio', label: '비율채우기' },
   { value: 'fillPaper', label: '용지 꽉 채우기' },
@@ -167,21 +169,21 @@ export async function printImage(image: PrintImage, options: Partial<PrintOption
     const printWindow = iframe.contentWindow
     const doc = printWindow?.document
     if (!printWindow || !doc) {
-      reject(new Error('프린트 창을 만들 수 없습니다.'))
+      reject(new Error(t('프린트 창을 만들 수 없습니다.')))
       return
     }
 
     const waitForImage = async (): Promise<void> => {
       const imageElement = doc.querySelector('img') as HTMLImageElement | null
-      if (!imageElement) throw new Error('인쇄할 이미지를 만들지 못했습니다.')
+      if (!imageElement) throw new Error(t('인쇄할 이미지를 만들지 못했습니다.'))
       if (!imageElement.complete) {
         await new Promise<void>((imageResolve, imageReject) => {
           imageElement.addEventListener('load', () => imageResolve(), { once: true })
-          imageElement.addEventListener('error', () => imageReject(new Error('인쇄 이미지 로딩에 실패했습니다.')), { once: true })
+          imageElement.addEventListener('error', () => imageReject(new Error(t('인쇄 이미지 로딩에 실패했습니다.'))), { once: true })
         })
       }
       if (typeof imageElement.decode === 'function') await imageElement.decode().catch(() => undefined)
-      if (imageElement.naturalWidth === 0) throw new Error('인쇄 이미지가 비어 있습니다.')
+      if (imageElement.naturalWidth === 0) throw new Error(t('인쇄 이미지가 비어 있습니다.'))
     }
     iframe.onload = () => { void waitForImage().then(resolve, reject) }
     doc.open()

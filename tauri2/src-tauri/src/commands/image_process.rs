@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::image_formats;
 use image::imageops::FilterType;
 use image::{DynamicImage, GenericImageView, ImageFormat};
@@ -63,9 +64,9 @@ fn str_to_format(fmt: &str) -> Option<ImageFormat> {
 }
 
 fn save_image(img: &DynamicImage, path: &str, format: &str, quality: u8) -> Result<(), String> {
-    let fmt = str_to_format(format).ok_or(format!("지원하지 않는 포맷: {}", format))?;
+    let fmt = str_to_format(format).ok_or(format!("{}: {}", tr("지원하지 않는 포맷", "Unsupported format"), format))?;
     if !fmt.writing_enabled() {
-        return Err(format!("저장을 지원하지 않는 포맷: {}", format));
+        return Err(format!("{}: {}", tr("저장을 지원하지 않는 포맷", "Cannot save in this format"), format));
     }
 
     match fmt {
@@ -159,7 +160,7 @@ fn detect_format_from_path(path: &str) -> Result<&'static str, String> {
         "exr" => "exr",
         "ff" | "farbfeld" => "ff",
         "qoi" => "qoi",
-        _ => return Err(format!("저장을 지원하지 않는 확장자: .{}", ext)),
+        _ => return Err(format!("{}: .{}", tr("저장을 지원하지 않는 확장자", "Cannot save files of this type"), ext)),
     };
     Ok(format)
 }

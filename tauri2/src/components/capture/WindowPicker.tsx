@@ -7,6 +7,7 @@ import {
   DialogDescription
 } from '@/components/ui/dialog'
 import { captureGetSources } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 interface CaptureSource {
   id: string
@@ -49,17 +50,17 @@ export function WindowPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent style={{ maxWidth: 720, maxHeight: '80vh' }}>
         <DialogHeader>
-          <DialogTitle>창 캡쳐</DialogTitle>
-          <DialogDescription>캡쳐할 프로그램 창을 선택하세요</DialogDescription>
+          <DialogTitle>{t('창 캡쳐')}</DialogTitle>
+          <DialogDescription>{t('캡쳐할 프로그램 창을 선택하세요')}</DialogDescription>
         </DialogHeader>
 
         {loading ? (
           <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-            윈도우 목록 불러오는 중...
+            {t('윈도우 목록 불러오는 중...')}
           </div>
         ) : sources.length === 0 ? (
           <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-            캡쳐 가능한 창이 없습니다
+            {t('캡쳐 가능한 창이 없습니다')}
           </div>
         ) : (
           <div

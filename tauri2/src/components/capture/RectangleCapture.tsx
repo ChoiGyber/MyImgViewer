@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { t } from '@/lib/i18n'
 
 interface RectangleCaptureProps {
   screenData: {
@@ -247,7 +248,7 @@ export function RectangleCapture({
             pointerEvents: 'none'
           }}
         >
-          드래그하여 영역을 선택하세요 (ESC: 취소)
+          {t('드래그하여 영역을 선택하세요 (ESC: 취소)')}
         </div>
       )}
     </div>

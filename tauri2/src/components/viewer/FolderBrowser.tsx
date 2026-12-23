@@ -18,6 +18,7 @@ import { folderThumbnails, shellOpenPath } from '@/lib/api'
 import { getFolderBatchLabel, getFolderImagePaths } from '@/lib/folder-batch'
 import { getParentDir } from '@/lib/utils'
 import { copyPathToClipboard } from '@/lib/clipboard'
+import { t } from '@/lib/i18n'
 
 interface ThumbnailItem {
   filePath: string
@@ -295,38 +296,38 @@ export function FolderBrowser({
   const folderCount = items.filter((i) => i.type === 'folder').length
 
   const footerParts: string[] = []
-  if (folderCount > 0) footerParts.push(`${folderCount}개 폴더`)
-  if (imageCount > 0) footerParts.push(`${imageCount}개 이미지`)
-  if (pdfCount > 0) footerParts.push(`${pdfCount}개 PDF`)
+  if (folderCount > 0) footerParts.push(t('{count}개 폴더', { count: folderCount }))
+  if (imageCount > 0) footerParts.push(t('{count}개 이미지', { count: imageCount }))
+  if (pdfCount > 0) footerParts.push(t('{count}개 PDF', { count: pdfCount }))
 
   const singleMenuItems = [
-    { label: '왼쪽 회전', icon: RotateCcw, action: onRotateLeft },
-    { label: '오른쪽 회전', icon: RotateCw, action: onRotateRight },
-    { label: '크기 줄이기', icon: Minimize2, action: onResize },
-    { label: '포맷 변환', icon: RefreshCw, action: (fp: string) => onBatchAction('convert', [fp]) },
-    { label: '복사하기', icon: Copy, action: onCopy },
-    { label: '이미지 경로 복사', icon: Link, action: copyPathToClipboard },
-    { label: '폴더 경로 복사', icon: FolderOpen, action: (fp: string) => copyPathToClipboard(getParentDir(fp)) },
-    { label: '삭제', icon: Trash2, action: onDelete, danger: true }
+    { label: t('왼쪽 회전'), icon: RotateCcw, action: onRotateLeft },
+    { label: t('오른쪽 회전'), icon: RotateCw, action: onRotateRight },
+    { label: t('크기 줄이기'), icon: Minimize2, action: onResize },
+    { label: t('포맷 변환'), icon: RefreshCw, action: (fp: string) => onBatchAction('convert', [fp]) },
+    { label: t('복사하기'), icon: Copy, action: onCopy },
+    { label: t('이미지 경로 복사'), icon: Link, action: copyPathToClipboard },
+    { label: t('폴더 경로 복사'), icon: FolderOpen, action: (fp: string) => copyPathToClipboard(getParentDir(fp)) },
+    { label: t('삭제'), icon: Trash2, action: onDelete, danger: true }
   ]
 
   const folderMenuItems = [
-    { label: '폴더 경로 복사', icon: FolderOpen, action: copyPathToClipboard, danger: false }
+    { label: t('폴더 경로 복사'), icon: FolderOpen, action: copyPathToClipboard, danger: false }
   ]
 
   const batchMenuItems = [
     {
-      label: `일괄 크기조절 (${selectedFiles.size}개)`,
+      label: t('일괄 크기조절 ({count}개)', { count: selectedFiles.size }),
       icon: Maximize,
       action: () => handleBatchMenuAction('resize')
     },
     {
-      label: `일괄 회전/반전 (${selectedFiles.size}개)`,
+      label: t('일괄 회전/반전 ({count}개)', { count: selectedFiles.size }),
       icon: RotateCw,
       action: () => handleBatchMenuAction('transform')
     },
     {
-      label: `일괄 포맷변환 (${selectedFiles.size}개)`,
+      label: t('일괄 포맷변환 ({count}개)', { count: selectedFiles.size }),
       icon: RefreshCw,
       action: () => handleBatchMenuAction('convert')
     }
@@ -455,7 +456,7 @@ export function FolderBrowser({
         >
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           <span className="text-sm text-muted-foreground" style={{ marginLeft: 8 }}>
-            불러오는 중...
+            {t('불러오는 중...')}
           </span>
         </div>
       ) : (
@@ -652,7 +653,7 @@ export function FolderBrowser({
           }}
         >
           <span className="text-sm font-medium" style={{ marginRight: 4 }}>
-            {selectedFiles.size}개 선택
+            {t('{count}개 선택', { count: selectedFiles.size })}
           </span>
           <Button
             variant="outline"
@@ -660,7 +661,7 @@ export function FolderBrowser({
             onClick={() => onBatchAction('resize', Array.from(selectedFiles))}
           >
             <Maximize className="h-3.5 w-3.5 mr-1" />
-            크기조절
+            {t('크기조절')}
           </Button>
           <Button
             variant="outline"
@@ -668,7 +669,7 @@ export function FolderBrowser({
             onClick={() => onBatchAction('transform', Array.from(selectedFiles))}
           >
             <RotateCw className="h-3.5 w-3.5 mr-1" />
-            회전/반전
+            {t('회전/반전')}
           </Button>
           <Button
             variant="outline"
@@ -676,11 +677,11 @@ export function FolderBrowser({
             onClick={() => onBatchAction('convert', Array.from(selectedFiles))}
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1" />
-            포맷변환
+            {t('포맷변환')}
           </Button>
           <div style={{ flex: 1 }} />
           <Button variant="ghost" size="sm" onClick={() => setSelectedFiles(new Set())}>
-            선택 해제
+            {t('선택 해제')}
           </Button>
         </div>
       )}
@@ -699,10 +700,10 @@ export function FolderBrowser({
         }}
       >
         <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {footerParts.length > 0 ? footerParts.join(', ') : '비어 있음'}
+          {footerParts.length > 0 ? footerParts.join(', ') : t('비어 있음')}
           {selectedFiles.size > 0 && (
             <span style={{ marginLeft: 8, color: '#3b82f6' }}>
-              | 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택
+              {t('| 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택')}
             </span>
           )}
         </span>

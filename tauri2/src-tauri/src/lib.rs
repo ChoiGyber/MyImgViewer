@@ -1,4 +1,5 @@
 mod commands;
+mod i18n;
 mod image_formats;
 
 use commands::image_history::HistoryState;
@@ -84,6 +85,7 @@ pub fn run() {
         .manage(Mutex::new(FileOpenState::default()))
         .invoke_handler(tauri::generate_handler![
             get_startup_file,
+            i18n::set_language,
             // image_io
             commands::image_io::image_load,
             commands::image_io::preview_load_pdf,

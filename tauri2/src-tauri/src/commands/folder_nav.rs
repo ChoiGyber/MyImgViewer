@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::image_formats;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
@@ -183,7 +184,8 @@ pub fn get_quick_paths() -> std::collections::HashMap<String, String> {
 
 #[tauri::command]
 pub fn get_screenshots_dir() -> Result<String, String> {
-    let pics = dirs::picture_dir().ok_or("Pictures 디렉토리를 찾을 수 없습니다")?;
+    let pics = dirs::picture_dir()
+        .ok_or(tr("사진 폴더를 찾을 수 없습니다", "Could not find the Pictures folder"))?;
     let screenshots = pics.join("Screenshots");
     fs::create_dir_all(&screenshots).map_err(|e| e.to_string())?;
     Ok(screenshots.to_string_lossy().to_string())
