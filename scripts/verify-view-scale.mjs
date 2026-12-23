@@ -21,7 +21,7 @@ function loadTsModule(filePath) {
 
 const viewport = { width: 1200, height: 800 }
 
-for (const filePath of ['src/renderer/src/lib/view-scale.ts', 'tauri2/src/lib/view-scale.ts']) {
+for (const filePath of ['tauri2/src/lib/view-scale.ts']) {
   const { getBaseScale, parseViewMode, captureFixedFrame, parseFixedFrame, getFixedFrameLayout } = loadTsModule(filePath)
 
   assert.equal(getBaseScale('fit', { width: 4000, height: 3000 }, viewport), 0.26666666666666666, `${filePath}: landscape larger than viewport fits height-limited`)

@@ -24,7 +24,7 @@ function loadTsModule(filePath) {
   return context.module.exports
 }
 
-for (const filePath of ['src/main/update-info.ts', 'tauri2/src/lib/update.ts']) {
+for (const filePath of ['tauri2/src/lib/update.ts']) {
   const mod = loadTsModule(filePath)
   assert.equal(mod.isNewerVersion('1.2.1', '1.2.0'), true, `${filePath}: patch update`)
   assert.equal(mod.isNewerVersion('v2.0.0', '1.9.9'), true, `${filePath}: v-prefixed major update`)

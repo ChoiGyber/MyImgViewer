@@ -31,7 +31,7 @@ const items = [
   { filePath: 'C:/images/doc.pdf', fileName: 'doc.pdf', thumbnail: '', type: 'pdf' }
 ]
 
-for (const filePath of ['src/renderer/src/lib/folder-batch.ts', 'tauri2/src/lib/folder-batch.ts']) {
+for (const filePath of ['tauri2/src/lib/folder-batch.ts']) {
   const mod = loadTsModule(filePath)
   assert.deepEqual(
     mod.getFolderImagePaths(items),

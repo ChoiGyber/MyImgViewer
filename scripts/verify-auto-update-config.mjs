@@ -9,35 +9,9 @@ function readText(path) {
   return fs.readFileSync(path, 'utf8')
 }
 
-const rootPackage = readJson('package.json')
-const electronBuilder = readText('electron-builder.yml')
-const electronMain = readText('src/main/index.ts')
-const electronAutoUpdater = fs.existsSync('src/main/auto-updater.ts')
-  ? readText('src/main/auto-updater.ts')
-  : ''
 const tauriApi = readText('tauri2/src/lib/api.ts')
 const tauriApp = readText('tauri2/src/App.tsx')
 const tauriUpdateDialog = readText('tauri2/src/components/dialogs/UpdateDialog.tsx')
-
-assert.ok(
-  rootPackage.dependencies?.['electron-updater'],
-  'Electron should depend on electron-updater for installable auto updates'
-)
-assert.match(
-  electronBuilder,
-  /publish:\s*\n\s*provider:\s*github\s*\n\s*owner:\s*ChoiGyber\s*\n\s*repo:\s*MyImgViewer/s,
-  'Electron builder should publish updater metadata to the GitHub release provider'
-)
-assert.match(
-  electronAutoUpdater,
-  /checkForUpdatesAndNotify\(\)/,
-  'Electron main process should call autoUpdater.checkForUpdatesAndNotify()'
-)
-assert.match(
-  electronMain,
-  /startAutoUpdater\(\)/,
-  'Electron app startup should initialize the auto updater'
-)
 
 const tauriPackage = readJson('tauri2/package.json')
 const tauriCargo = readText('tauri2/src-tauri/Cargo.toml')

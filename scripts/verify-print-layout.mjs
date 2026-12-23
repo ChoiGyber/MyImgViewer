@@ -35,7 +35,7 @@ const image = {
   height: 400
 }
 
-for (const filePath of ['src/renderer/src/lib/print-layout.ts', 'tauri2/src/lib/print-layout.ts']) {
+for (const filePath of ['tauri2/src/lib/print-layout.ts']) {
   const mod = loadTsModule(filePath)
   assertJsonEqual(
     mod.normalizePrintOptions({
