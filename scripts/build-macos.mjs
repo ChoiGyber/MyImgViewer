@@ -52,8 +52,9 @@ if (run('git', ['status', '--porcelain', '--untracked-files=no'])) {
   throw new Error('커밋하지 않은 변경 사항이 있습니다. 커밋한 소스만 빌드합니다.')
 }
 const commit = run('git', ['rev-parse', '--short', 'HEAD'])
-const work = 'MyImgViewer-build'
 const label = 'com.gyberstudio.myimgviewer-build'
+// LaunchAgent는 외장 디스크를 읽을 수 없으므로 내장 디스크의 캐시 폴더에서 빌드한다
+const work = `Library/Caches/${label}`
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'myimgviewer-'))
 
 try {
