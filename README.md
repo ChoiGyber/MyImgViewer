@@ -29,7 +29,7 @@
 | macOS | `..._universal.dmg` | macOS 13.3 이상 (Apple Silicon·Intel) |
 | Linux | `..._amd64.deb` 또는 `..._amd64.AppImage` | Ubuntu 24.04 이상 또는 비슷한 시기 이후의 배포판 |
 
-macOS에서는 인쇄가, Linux의 Wayland 환경에서는 화면 캡처가 동작하지 않을 수 있습니다.
+Linux의 Wayland 환경에서는 화면 캡처가 동작하지 않을 수 있습니다.
 
 ## 단축키
 
@@ -44,6 +44,10 @@ macOS에서는 `Ctrl` 대신 `⌘`를 쓸 수 있습니다.
 | `Ctrl+Z` · `Ctrl+Y` | 실행 취소·다시 실행 |
 | `Delete` | 휴지통으로 이동 |
 | `F5` | 새로고침 |
+
+## 문제 신고
+
+툴바의 **문제 신고** 버튼을 누르면 앱 버전과 운영체제가 채워진 [이슈](https://github.com/ChoiGyber/MyImgViewer/issues) 작성 화면이 열립니다. 보안 취약점은 [비공개로 알려 주세요](SECURITY.md).
 
 ## 개발
 

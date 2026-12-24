@@ -3,10 +3,13 @@ import { getVersion } from '@tauri-apps/api/app'
 import { open as openDialog, save } from '@tauri-apps/plugin-dialog'
 import { open as openExternal } from '@tauri-apps/plugin-shell'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { arch, platform, version as osVersion } from '@tauri-apps/plugin-os'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check as checkTauriUpdate } from '@tauri-apps/plugin-updater'
 import { startDrag } from '@crabnebula/tauri-plugin-drag'
 import { IMAGE_FILTER } from './constants'
+import { normalizePrintOptions, printInWebView, renderPrintPage, type PrintImage, type PrintOptions } from './print-layout'
+import { createIssueUrl } from './report'
 import { checkGitHubUpdate } from './update'
 import type { UpdateInfo } from './types'
 import { t, type Language } from '@/lib/i18n'
@@ -91,6 +94,17 @@ export async function imageCopyToClipboard(filePath: string) {
 
 export async function imageDelete(filePath: string) {
   return invoke<void>('image_delete', { filePath })
+}
+
+/** WKWebView는 iframe의 print()를 무시하므로 macOS에서는 네이티브 인쇄 창을 연다. */
+export async function printImage(image: PrintImage, rawOptions: Partial<PrintOptions>): Promise<void> {
+  if (platform() !== 'macos') return printInWebView(image, rawOptions)
+
+  const { paperSize, orientation, copies } = normalizePrintOptions(rawOptions)
+  const pngBase64 = await renderPrintPage(image, rawOptions)
+  await invoke('print_page', {
+    page: { pngBase64, title: image.fileName, paper: paperSize, landscape: orientation === 'landscape', copies }
+  })
 }
 
 // Folder Nav
@@ -227,6 +241,11 @@ export async function checkForUpdates(): Promise<UpdateInfo | null> {
 
 export async function openUpdateRelease(releaseUrl: string): Promise<void> {
   await openExternal(releaseUrl)
+}
+
+/** 버전과 운영체제만 채운 이슈 작성 화면을 연다. 제출은 사용자가 내용을 확인하고 직접 한다. */
+export async function openIssueReport(): Promise<void> {
+  await openExternal(createIssueUrl(await getVersion(), `${platform()} ${osVersion()} (${arch()})`))
 }
 
 /** 진행률은 0~100이며, 전체 크기를 모르면 null을 넘긴다. */

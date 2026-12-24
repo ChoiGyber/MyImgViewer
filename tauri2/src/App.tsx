@@ -45,6 +45,7 @@ import {
   exitFullscreen,
   checkForUpdates,
   openUpdateRelease,
+  openIssueReport,
   installAvailableUpdate
 } from '@/lib/api'
 import type { UpdateInfo } from '@/lib/types'
@@ -422,6 +423,14 @@ function App(): React.JSX.Element {
     await openUpdateRelease(updateInfo.releaseUrl)
   }, [updateInfo])
 
+  const handleReportIssue = useCallback(async () => {
+    try {
+      await openIssueReport()
+    } catch (err) {
+      alert(t('문제 신고 화면을 열지 못했습니다: {error}', { error: err instanceof Error ? err.message : String(err) }))
+    }
+  }, [])
+
   const [updateInstalling, setUpdateInstalling] = useState(false)
   const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const handleInstallUpdate = useCallback(async () => {
@@ -547,6 +556,7 @@ function App(): React.JSX.Element {
             updateAvailable={!!updateInfo}
             checkingForUpdates={checkingForUpdates}
             onCheckForUpdates={handleCheckForUpdates}
+            onReportIssue={handleReportIssue}
           />
         }
         directoryBar={

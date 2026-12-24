@@ -81,6 +81,7 @@ const { PrintDialog } = loadTsModule('tauri2/src/components/dialogs/PrintDialog.
   'lucide-react': {
     Printer: (props) => React.createElement('svg', props)
   },
+  '@/lib/api': { printImage: async () => undefined },
   '@/lib/print-layout': printLayout
 })
 

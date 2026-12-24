@@ -149,7 +149,39 @@ html, body { margin: 0; padding: 0; background: #fff; }
 </style></head><body>${pages}</body></html>`
 }
 
-export async function printImage(image: PrintImage, options: Partial<PrintOptions>): Promise<void> {
+/** 미리보기와 같은 계산으로 용지 한 장을 그려 base64 PNG로 돌려준다. */
+export async function renderPrintPage(image: PrintImage, rawOptions: Partial<PrintOptions>): Promise<string> {
+  const options = normalizePrintOptions(rawOptions)
+  const { pageWidth, pageHeight, imageWidth, imageHeight } = getPrintGeometry(image, options)
+  const source = new Image()
+  await new Promise<void>((resolve, reject) => {
+    source.onload = () => resolve()
+    source.onerror = () => reject(new Error(t('인쇄 이미지 로딩에 실패했습니다.')))
+    source.src = image.dataUrl
+  })
+
+  // 원본이 더 촘촘하면 600dpi까지 살린다
+  const dpi = Math.min(600, Math.max(300, (image.width * 25.4) / imageWidth))
+  const scale = dpi / 25.4
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(pageWidth * scale)
+  canvas.height = Math.round(pageHeight * scale)
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error(t('인쇄할 이미지를 만들지 못했습니다.'))
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.imageSmoothingQuality = 'high'
+  context.translate(canvas.width / 2, canvas.height / 2)
+  context.rotate((options.rotation * Math.PI) / 180)
+  context.scale(scale, scale)
+  context.drawImage(source, -imageWidth / 2, -imageHeight / 2, imageWidth, imageHeight)
+
+  const [header, data] = canvas.toDataURL('image/png').split(',')
+  if (header !== 'data:image/png;base64' || !data) throw new Error(t('인쇄할 이미지를 만들지 못했습니다.'))
+  return data
+}
+
+export async function printInWebView(image: PrintImage, options: Partial<PrintOptions>): Promise<void> {
   const normalizedOptions = normalizePrintOptions(options)
   const paper = getPrintPaperSize(normalizedOptions.paperSize)
   const iframe = document.createElement('iframe')

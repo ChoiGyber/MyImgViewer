@@ -17,7 +17,8 @@ import {
   Monitor,
   Square,
   Download,
-  Printer
+  Printer,
+  MessageSquareWarning
 } from 'lucide-react'
 import { t, type Language } from '@/lib/i18n'
 
@@ -52,6 +53,7 @@ interface ToolbarProps {
   updateAvailable: boolean
   checkingForUpdates: boolean
   onCheckForUpdates: () => void
+  onReportIssue: () => void
 }
 
 export function Toolbar({
@@ -75,7 +77,8 @@ export function Toolbar({
   onTogglePreview,
   updateAvailable,
   checkingForUpdates,
-  onCheckForUpdates
+  onCheckForUpdates,
+  onReportIssue
 }: ToolbarProps): React.JSX.Element {
   const updateLabel = checkingForUpdates ? t('업데이트 확인 중') : t('업데이트 확인')
 
@@ -212,6 +215,15 @@ export function Toolbar({
           </Button>
         </TooltipTrigger>
         <TooltipContent>{updateAvailable ? t('새 버전 변경 내역 보기') : updateLabel}</TooltipContent>
+      </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label={t('문제 신고')} onClick={onReportIssue}>
+            <MessageSquareWarning className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t('문제 신고')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />

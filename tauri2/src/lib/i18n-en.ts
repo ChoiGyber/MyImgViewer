@@ -3,6 +3,8 @@ export const EN = {
   // App
   '현재 최신 버전을 사용 중입니다.': 'You are using the latest version.',
   '업데이트 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.': 'Could not check for updates. Please try again later.',
+  '프린트 실패: {error}': 'Could not print: {error}',
+  '문제 신고 화면을 열지 못했습니다: {error}': 'Could not open the report page: {error}',
   '업데이트 설치 실패: {error}': 'Could not install the update: {error}',
   '업데이트 확인 실패: {status} {statusText}': 'Update check failed: {status} {statusText}',
   '캡쳐 실패: {error}': 'Capture failed: {error}',
@@ -121,6 +123,13 @@ export const EN = {
   '설치 준비 중...': 'Preparing to install...',
   '내려받는 중 {percent}%': 'Downloading {percent}%',
   '다운로드 페이지 열기': 'Open download page',
+
+  // 문제 신고
+  '문제 신고': 'Report a problem',
+  '보안 취약점은 여기에 적지 말고 비공개로 신고해 주세요.': 'Do not describe security vulnerabilities here. Report them privately:',
+  '어떤 문제가 있나요?': 'What went wrong?',
+  '다시 일으키는 방법': 'Steps to reproduce',
+  '사용 환경': 'Environment',
 
   // 폴더
   '상위 폴더': 'Parent folder',

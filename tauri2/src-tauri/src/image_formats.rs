@@ -1,6 +1,10 @@
 use crate::i18n::tr;
 use base64::{engine::general_purpose::STANDARD, Engine};
-use image::{DynamicImage, GenericImageView, ImageFormat, RgbaImage};
+use image::metadata::Orientation;
+use image::{
+    DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader, ImageResult, Limits,
+    RgbaImage,
+};
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
@@ -81,7 +85,7 @@ pub fn decode_image(data: &[u8], ext: &str) -> Result<Option<DynamicImage>, Stri
         return decode_heif(data).map(Some);
     }
 
-    match image::load_from_memory(data) {
+    match decode_upright(data) {
         Ok(img) => Ok(Some(img)),
         Err(err) if is_browser_displayable_ext(&ext) => {
             eprintln!("[image] metadata decode failed for .{}: {}", ext, err);
@@ -89,6 +93,19 @@ pub fn decode_image(data: &[u8], ext: &str) -> Result<Option<DynamicImage>, Stri
         }
         Err(err) => Err(format!("{} (.{}): {}", tr("이미지 디코딩 실패", "Could not decode the image"), ext, err)),
     }
+}
+
+/// 휴대폰 사진은 옆으로 누운 채 저장되고 EXIF에 방향만 적혀 있어, 보이는 방향으로 돌려 놓는다.
+fn decode_upright(data: &[u8]) -> ImageResult<DynamicImage> {
+    let mut decoder = ImageReader::new(Cursor::new(data))
+        .with_guessed_format()?
+        .into_decoder()?;
+    // ImageReader::decode()와 같은 메모리 제한
+    Limits::default().reserve(decoder.total_bytes())?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(decoder)?;
+    img.apply_orientation(orientation);
+    Ok(img)
 }
 
 pub fn decode_raster_image(data: &[u8], ext: &str) -> Result<DynamicImage, String> {
@@ -152,6 +169,29 @@ mod tests {
                 "{case} should be treated as an image extension"
             );
         }
+    }
+
+    #[test]
+    fn applies_exif_rotation_of_phone_photos() {
+        // 왼쪽 절반이 빨강, 오른쪽 절반이 파랑인 64x32를 시계 방향으로 90도 돌려 보라는 표시(6)와 함께 저장한다
+        let stored = image::RgbImage::from_fn(64, 32, |x, _| {
+            image::Rgb(if x < 32 { [255, 0, 0] } else { [0, 0, 255] })
+        });
+        let exif = [
+            b"II*\0\x08\0\0\0\x01\0".as_slice(),
+            b"\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0",
+        ]
+        .concat();
+        let mut jpeg = Vec::new();
+        let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95);
+        image::ImageEncoder::set_exif_metadata(&mut encoder, exif).unwrap();
+        stored.write_with_encoder(encoder).unwrap();
+
+        let shown = decode_image(&jpeg, "jpg").unwrap().unwrap();
+        assert_eq!(shown.dimensions(), (32, 64));
+        let (top, bottom) = (shown.get_pixel(16, 8), shown.get_pixel(16, 56));
+        assert!(top[0] > 200 && top[2] < 60, "top should be red: {top:?}");
+        assert!(bottom[2] > 200 && bottom[0] < 60, "bottom should be blue: {bottom:?}");
     }
 
     #[test]

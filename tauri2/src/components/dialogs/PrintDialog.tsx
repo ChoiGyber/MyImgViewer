@@ -17,6 +17,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Printer } from 'lucide-react'
+import { printImage } from '@/lib/api'
 import type { ImageInfo } from '@/lib/types'
 import {
   DEFAULT_PRINT_OPTIONS,
@@ -25,7 +26,6 @@ import {
   PRINT_SCALE_MODES,
   getPrintGeometry,
   getPrintPaperSize,
-  printImage,
   type PrintOptions,
   type PrintPaperSize,
   type PrintRotation,
@@ -72,11 +72,14 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
   const [scaleMode, setScaleMode] = useState<PrintScaleMode>(DEFAULT_PRINT_OPTIONS.scaleMode)
   const [copies, setCopies] = useState(DEFAULT_PRINT_OPTIONS.copies)
   const [printing, setPrinting] = useState(false)
+  const [displaySize, setDisplaySize] = useState<{ width: number; height: number } | null>(null)
+  // SVG는 파일에서 읽은 크기가 0이므로 화면에 표시된 크기로 계산한다
+  const printTarget = { ...image, ...displaySize }
   const selectedPaper = getPrintPaperSize(paperSize)
   const paperAspectRatio = orientation === 'landscape'
     ? `${selectedPaper.heightMm} / ${selectedPaper.widthMm}`
     : `${selectedPaper.widthMm} / ${selectedPaper.heightMm}`
-  const previewGeometry = getPrintGeometry(image, { paperSize, orientation, rotation, scaleMode })
+  const previewGeometry = getPrintGeometry(printTarget, { paperSize, orientation, rotation, scaleMode })
 
   useEffect(() => {
     if (!open) return
@@ -86,6 +89,7 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
     setScaleMode(DEFAULT_PRINT_OPTIONS.scaleMode)
     setCopies(DEFAULT_PRINT_OPTIONS.copies)
     setPrinting(false)
+    setDisplaySize(null)
   }, [open, image.filePath])
 
   const handlePrint = useCallback(async () => {
@@ -98,12 +102,14 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
     }
     setPrinting(true)
     try {
-      await printImage(image, options)
+      await printImage({ ...image, ...displaySize }, options)
       onOpenChange(false)
+    } catch (err) {
+      alert(t('프린트 실패: {error}', { error: err instanceof Error ? err.message : String(err) }))
     } finally {
       setPrinting(false)
     }
-  }, [image, rotation, scaleMode, paperSize, orientation, copies, onOpenChange])
+  }, [image, displaySize, rotation, scaleMode, paperSize, orientation, copies, onOpenChange])
 
   return (
     <Dialog open={open} onOpenChange={(next) => !printing && onOpenChange(next)}>
@@ -235,6 +241,11 @@ export function PrintDialog({ open, onOpenChange, image }: PrintDialogProps): Re
             <img
               src={image.dataUrl}
               alt={image.fileName}
+              onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+                if (naturalWidth > 0 && naturalHeight > 0) {
+                  setDisplaySize({ width: naturalWidth, height: naturalHeight })
+                }
+              }}
               style={{
                 width: `${(previewGeometry.imageWidth / previewGeometry.pageWidth) * 100}%`,
                 height: `${(previewGeometry.imageHeight / previewGeometry.pageHeight) * 100}%`,

@@ -1,7 +1,7 @@
 {
   "name": "myimgviewer",
   "private": true,
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "MyImgViewer",
   "author": "",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "build:macos": "node scripts/build-macos.mjs",
     "release:sign-update": "node scripts/sign-update.mjs",
     "verify:folder-batch": "node scripts/verify-folder-batch-actions.mjs",
+    "verify:issue-report": "node scripts/verify-issue-report.mjs",
     "verify:print-layout": "node scripts/verify-print-layout.mjs",
     "verify:i18n": "node scripts/verify-i18n.mjs",
     "verify:view-scale": "node scripts/verify-view-scale.mjs",

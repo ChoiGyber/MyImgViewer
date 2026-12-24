@@ -3287,7 +3287,7 @@ dependencies = [
 
 [[package]]
 name = "myimgviewer"
-version = "2.5.1"
+version = "2.5.2"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -3297,6 +3297,9 @@ dependencies = [
  "image 0.25.10",
  "log",
  "natord",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "opener",
  "rand 0.8.5",
  "screenshots",

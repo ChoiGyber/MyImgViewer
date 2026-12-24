@@ -29,7 +29,7 @@ An image viewer for flipping through photo folders and resizing, rotating and co
 | macOS | `..._universal.dmg` | macOS 13.3 or later (Apple Silicon and Intel) |
 | Linux | `..._amd64.deb` or `..._amd64.AppImage` | Ubuntu 24.04 or later, or a distribution of similar age |
 
-Printing may not work on macOS, and screen capture may not work on Linux under Wayland.
+Screen capture may not work on Linux under Wayland.
 
 ## Shortcuts
 
@@ -44,6 +44,10 @@ On macOS you can use `⌘` instead of `Ctrl`.
 | `Ctrl+Z` · `Ctrl+Y` | Undo / redo |
 | `Delete` | Move to trash |
 | `F5` | Reload |
+
+## Report a problem
+
+The **Report a problem** button in the toolbar opens a new [issue](https://github.com/ChoiGyber/MyImgViewer/issues) with the app version and operating system filled in. Please report security vulnerabilities [privately](SECURITY.md).
 
 ## Development
 
