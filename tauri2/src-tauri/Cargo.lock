@@ -3293,6 +3293,7 @@ dependencies = [
  "base64 0.22.1",
  "dirs",
  "glob",
+ "gtk",
  "heif-oxide",
  "image 0.25.10",
  "log",

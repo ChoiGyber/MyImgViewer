@@ -85,15 +85,17 @@ export async function imageTransform(options: { filePath: string; rotate?: numbe
 }
 
 export async function imageStartDrag(filePath: string, iconDataUrl: string) {
+  if (platform() === 'linux') return filesDragOut([filePath], iconDataUrl, false)
   return startDrag({ item: [filePath], icon: iconDataUrl })
 }
 
 /**
  * 이미지를 다른 프로그램으로 끌어내고, 끌기가 끝나면 완료된다.
- * Windows에서는 놓는 곳이 이동·복사를 정한다. 다른 플랫폼의 플러그인은 한 가지만 허용하므로 move로 고른다.
+ * Windows에서는 놓는 곳이 이동·복사를 정한다. 다른 플랫폼은 move로 하나를 고른다.
  */
 export async function filesDragOut(filePaths: string[], iconDataUrl: string, move: boolean): Promise<void> {
   if (platform() === 'windows') return invoke<void>('drag_files', { filePaths })
+  if (platform() === 'linux') return invoke<void>('drag_files', { filePaths, icon: iconDataUrl, moveFiles: move })
   return new Promise((resolve, reject) => {
     startDrag({ item: filePaths, icon: iconDataUrl, mode: move ? 'move' : 'copy' }, () => resolve()).catch(reject)
   })
