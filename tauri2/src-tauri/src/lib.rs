@@ -97,6 +97,7 @@ pub fn run() {
             commands::image_process::image_copy_to_clipboard,
             commands::image_process::image_delete,
             commands::print::print_page,
+            commands::drag::drag_files,
             // folder_nav
             commands::folder_nav::folder_list_dirs,
             commands::folder_nav::folder_list,

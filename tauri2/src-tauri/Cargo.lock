@@ -3287,7 +3287,7 @@ dependencies = [
 
 [[package]]
 name = "myimgviewer"
-version = "2.5.2"
+version = "2.5.3"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -3318,6 +3318,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "trash",
+ "windows 0.61.3",
  "xcap",
 ]
 

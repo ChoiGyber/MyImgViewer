@@ -1,6 +1,6 @@
 [package]
 name = "myimgviewer"
-version = "2.5.2"
+version = "2.5.3"
 description = "MyImgViewer - Simple Image Viewer"
 authors = ["you"]
 license = "MIT"
@@ -41,6 +41,12 @@ rand = "0.8"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-drag = "2.1.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell_Common"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.61", features = ["Win32_System_SystemServices", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

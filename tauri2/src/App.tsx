@@ -530,6 +530,18 @@ function App(): React.JSX.Element {
     }
   }, [refreshFolderBrowser, viewer.image, viewer.folderImages, viewer.loadImage])
 
+  // 목록에서 끌어낸 파일이 옮겨지면 보고 있던 이미지와 이전·다음 이동 대상에서도 뺀다
+  const handleListFilesMoved = useCallback((moved: string[]) => {
+    const { image, folderImages } = viewer
+    if (!image || !folderImages?.files.some((file) => moved.includes(file))) return
+    const stays = (file: string): boolean => !moved.includes(file)
+    const next = stays(image.filePath)
+      ? image.filePath
+      : folderImages.files.slice(folderImages.currentIndex).find(stays) ?? folderImages.files.findLast(stays)
+    if (next) void viewer.loadImage(next)
+    else viewer.clearImage()
+  }, [viewer.image, viewer.folderImages, viewer.loadImage, viewer.clearImage])
+
   return (
     <TooltipProvider delayDuration={300}>
       <MainLayout
@@ -644,6 +656,7 @@ function App(): React.JSX.Element {
           onCopy={handleListCopy}
           onDelete={handleListDelete}
           onBatchAction={handleBatchAction}
+          onFilesMoved={handleListFilesMoved}
         />
 
         {viewer.loading && (

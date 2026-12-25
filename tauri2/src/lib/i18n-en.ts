@@ -146,7 +146,7 @@ export const EN = {
   '{count}개 이미지': '{count} images',
   '{count}개 PDF': '{count} PDFs',
   '선택 해제': 'Clear selection',
-  '| 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택': '| Drag or Ctrl+click to select · Ctrl+A to select all',
+  '| 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택 · 선택한 이미지를 다른 창으로 끌어 놓기': '| Drag or Ctrl+click to select · Ctrl+A to select all · Drag selected images to another window',
 
   // 상태바
   '이미지를 열어주세요': 'Open an image',

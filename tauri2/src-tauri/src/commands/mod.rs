@@ -5,3 +5,4 @@ pub mod image_batch;
 pub mod image_history;
 pub mod screen_capture;
 pub mod print;
+pub mod drag;

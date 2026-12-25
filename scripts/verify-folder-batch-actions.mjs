@@ -6,7 +6,7 @@ import ts from 'typescript'
 // 한국어 화면과 같은 결과를 확인한다
 const koreanText = (key, values = {}) => key.replace(/\{(\w+)\}/g, (_match, name) => values[name])
 
-function loadTsModule(filePath) {
+function loadTsModule(filePath, extraRequire = {}) {
   const source = fs.readFileSync(filePath, 'utf8')
   const js = ts.transpileModule(source, {
     compilerOptions: {
@@ -21,6 +21,7 @@ function loadTsModule(filePath) {
     module: { exports },
     require: (id) => {
       if (id === '@/lib/i18n') return { t: koreanText }
+      if (id in extraRequire) return extraRequire[id]
       throw new Error(`Unexpected dependency in folder batch logic: ${id}`)
     }
   }
@@ -49,4 +50,15 @@ for (const filePath of ['tauri2/src/lib/folder-batch.ts']) {
   )
 }
 
-console.log('Folder-wide batch action logic verified.')
+const { getDragPaths } = loadTsModule('tauri2/src/lib/drag-out.ts', {
+  '@/lib/folder-batch': loadTsModule('tauri2/src/lib/folder-batch.ts')
+})
+const images = ['a', 'b', 'c'].map((name) => ({ filePath: name, type: 'image' }))
+const dragPaths = (selected, filePath, add = false) =>
+  [...getDragPaths([...images, { filePath: 'doc', type: 'pdf' }], new Set(selected), filePath, add)]
+assert.deepEqual(dragPaths(['c', 'a'], 'c'), ['a', 'c'], 'dragging a selected image carries the whole selection in display order')
+assert.deepEqual(dragPaths(['a', 'c'], 'b'), ['b'], 'dragging an unselected image carries only that image')
+assert.deepEqual(dragPaths(['a'], 'b', true), ['a', 'b'], 'Ctrl+drag adds the image to the selection')
+assert.deepEqual(dragPaths([], 'b'), ['b'], 'an image can be dragged without selecting it first')
+
+console.log('Folder-wide batch action and drag-out logic verified.')

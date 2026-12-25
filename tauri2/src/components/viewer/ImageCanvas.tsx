@@ -3,28 +3,13 @@ import { RotateCw, RotateCcw, Minimize2, Copy, Trash2, RefreshCw, Printer, Link,
 import type { ImageInfo } from '@/lib/types'
 import { getParentDir } from '@/lib/utils'
 import { copyPathToClipboard } from '@/lib/clipboard'
+import { createDragIcon, exceedsClickSlop } from '@/lib/drag-out'
 import { type FixedFrame, type ViewMode, getBaseScale, getFixedFrameLayout } from '@/lib/view-scale'
 import { t } from '@/lib/i18n'
 
 interface ContextMenuState {
   x: number
   y: number
-}
-
-const CLICK_SLOP_PX = 5
-const DRAG_ICON_MAX_PX = 128
-
-function exceedsClickSlop(dx: number, dy: number): boolean {
-  return Math.abs(dx) >= CLICK_SLOP_PX || Math.abs(dy) >= CLICK_SLOP_PX
-}
-
-function createDragIcon(img: HTMLImageElement): string {
-  const ratio = Math.min(DRAG_ICON_MAX_PX / img.naturalWidth, DRAG_ICON_MAX_PX / img.naturalHeight, 1)
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio))
-  canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio))
-  canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/png')
 }
 
 interface ImageCanvasProps {

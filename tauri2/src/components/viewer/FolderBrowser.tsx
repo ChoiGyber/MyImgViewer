@@ -14,7 +14,8 @@ import {
   FolderOpen
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { folderThumbnails, shellOpenPath } from '@/lib/api'
+import { filesDragOut, folderList, folderThumbnails, shellOpenPath } from '@/lib/api'
+import { createDragIcon, exceedsClickSlop, getDragPaths } from '@/lib/drag-out'
 import { getFolderBatchLabel, getFolderImagePaths } from '@/lib/folder-batch'
 import { getParentDir } from '@/lib/utils'
 import { copyPathToClipboard } from '@/lib/clipboard'
@@ -48,7 +49,11 @@ interface FolderBrowserProps {
   onCopy: (filePath: string) => void
   onDelete: (filePath: string) => void
   onBatchAction: (mode: BatchMode, files: string[]) => void
+  onFilesMoved: (filePaths: string[]) => void
 }
+
+// 끌어낸 파일은 놓은 쪽이 나중에 옮길 수 있어 끌기가 끝난 뒤 몇 번 더 확인한다
+const MOVED_CHECK_DELAYS_MS = [300, 1500, 5000]
 
 function rectsIntersect(
   a: { left: number; top: number; right: number; bottom: number },
@@ -69,7 +74,8 @@ export function FolderBrowser({
   onResize,
   onCopy,
   onDelete,
-  onBatchAction
+  onBatchAction,
+  onFilesMoved
 }: FolderBrowserProps): React.JSX.Element | null {
   const [items, setItems] = useState<ThumbnailItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -82,6 +88,11 @@ export function FolderBrowser({
   const [dragEnd, setDragEnd] = useState({ x: 0, y: 0 })
   const [dragBaseSelection, setDragBaseSelection] = useState<Set<string>>(new Set())
   const gridRef = useRef<HTMLDivElement>(null)
+
+  // Drag-out state: dragging a thumbnail carries files to other windows
+  const dragCandidate = useRef<{ x: number; y: number; filePath: string; img: HTMLImageElement | null } | null>(null)
+  const suppressClick = useRef(false)
+  const [draggedOut, setDraggedOut] = useState<string[]>([])
   const folderImagePaths = useMemo(() => getFolderImagePaths(items), [items])
 
   useEffect(() => {
@@ -118,8 +129,35 @@ export function FolderBrowser({
     return () => window.removeEventListener('mouseup', handleUp)
   }, [isDragging])
 
+  // Drop thumbnails whose files the drop target has moved away
+  useEffect(() => {
+    if (draggedOut.length === 0) return
+    let active = true
+    const check = async (): Promise<void> => {
+      const remaining = new Set(await folderList(getParentDir(draggedOut[0])))
+      const moved = new Set(draggedOut.filter((path) => !remaining.has(path)))
+      if (!active || moved.size === 0) return
+      setItems((prev) => prev.filter((item) => !moved.has(item.filePath)))
+      setSelectedFiles((prev) => new Set([...prev].filter((path) => !moved.has(path))))
+      setDraggedOut(draggedOut.filter((path) => remaining.has(path)))
+      onFilesMoved([...moved])
+    }
+    const timers = MOVED_CHECK_DELAYS_MS.map((delay) => setTimeout(check, delay))
+    window.addEventListener('focus', check)
+    return () => {
+      active = false
+      timers.forEach(clearTimeout)
+      window.removeEventListener('focus', check)
+    }
+  }, [draggedOut, onFilesMoved])
+
   const handleClick = useCallback(
     (item: ThumbnailItem, e: React.MouseEvent) => {
+      // The mouse button was released at the end of a drag-out, not a click
+      if (suppressClick.current) {
+        suppressClick.current = false
+        return
+      }
       if (item.type === 'folder') {
         setSelectedFiles(new Set())
         onNavigate(item.filePath)
@@ -206,10 +244,19 @@ export function FolderBrowser({
   // --- Drag selection handlers ---
   const handleGridMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      // Only start drag on left button and on empty space (not on items)
+      suppressClick.current = false
+      dragCandidate.current = null
       if (e.button !== 0) return
-      const target = e.target as HTMLElement
-      if (target.closest('[data-item]')) return
+
+      // Dragging an image carries files out; dragging empty space selects
+      const itemEl = (e.target as HTMLElement).closest('[data-item]')
+      if (itemEl) {
+        const filePath = itemEl.getAttribute('data-filepath')
+        if (filePath && itemEl.getAttribute('data-item') === 'image') {
+          dragCandidate.current = { x: e.clientX, y: e.clientY, filePath, img: itemEl.querySelector('img') }
+        }
+        return
+      }
 
       e.preventDefault()
       setIsDragging(true)
@@ -227,8 +274,34 @@ export function FolderBrowser({
     [selectedFiles]
   )
 
+  const startDragOut = useCallback(
+    async (filePath: string, img: HTMLImageElement | null, e: React.MouseEvent) => {
+      const addToSelection = e.ctrlKey || e.metaKey
+      const files = getDragPaths(items, selectedFiles, filePath, addToSelection)
+      if (addToSelection) setSelectedFiles(new Set(files))
+      suppressClick.current = true
+      try {
+        await filesDragOut(files, createDragIcon(img, files.length), e.metaKey || e.shiftKey)
+        setDraggedOut(files)
+      } catch (err) {
+        alert(t('드래그 실패: {error}', { error: err instanceof Error ? err.message : String(err) }))
+      }
+    },
+    [items, selectedFiles]
+  )
+
   const handleGridMouseMove = useCallback(
     (e: React.MouseEvent) => {
+      const candidate = dragCandidate.current
+      if (candidate) {
+        if ((e.buttons & 1) === 0) {
+          dragCandidate.current = null
+        } else if (exceedsClickSlop(e.clientX - candidate.x, e.clientY - candidate.y)) {
+          dragCandidate.current = null
+          void startDragOut(candidate.filePath, candidate.img, e)
+        }
+        return
+      }
       if (!isDragging) return
       setDragEnd({ x: e.clientX, y: e.clientY })
 
@@ -261,10 +334,11 @@ export function FolderBrowser({
 
       setSelectedFiles(newSelected)
     },
-    [isDragging, dragStart, dragBaseSelection]
+    [isDragging, dragStart, dragBaseSelection, startDragOut]
   )
 
   const handleGridMouseUp = useCallback(() => {
+    dragCandidate.current = null
     setIsDragging(false)
   }, [])
 
@@ -703,7 +777,7 @@ export function FolderBrowser({
           {footerParts.length > 0 ? footerParts.join(', ') : t('비어 있음')}
           {selectedFiles.size > 0 && (
             <span style={{ marginLeft: 8, color: '#3b82f6' }}>
-              {t('| 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택')}
+              {t('| 드래그 또는 Ctrl+클릭으로 선택 · Ctrl+A 전체 선택 · 선택한 이미지를 다른 창으로 끌어 놓기')}
             </span>
           )}
         </span>
