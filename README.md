@@ -56,5 +56,5 @@ macOS에서는 `Ctrl` 대신 `⌘`를 쓸 수 있습니다.
 ```bash
 cd tauri2
 npm install
-npx @tauri-apps/cli@2 dev
+npx tauri dev
 ```

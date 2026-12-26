@@ -4,9 +4,8 @@ import { t } from '@/lib/i18n'
 interface RectangleCaptureProps {
   screenData: {
     dataUrl: string
-    screenWidth: number
-    screenHeight: number
-    scaleFactor: number
+    imageWidth: number
+    imageHeight: number
   }
   onCapture: (rect: { x: number; y: number; width: number; height: number }) => void
   onCancel: () => void
@@ -62,10 +61,8 @@ export function RectangleCapture({
     if (!el) return
 
     const rect = el.getBoundingClientRect()
-    const { scaleFactor } = screenData
-
-    const scaleX = (screenData.screenWidth * scaleFactor) / rect.width
-    const scaleY = (screenData.screenHeight * scaleFactor) / rect.height
+    const scaleX = screenData.imageWidth / rect.width
+    const scaleY = screenData.imageHeight / rect.height
 
     const x1 = Math.min(start.x, current.x)
     const y1 = Math.min(start.y, current.y)
@@ -216,8 +213,8 @@ export function RectangleCapture({
               pointerEvents: 'none'
             }}
           >
-            {Math.round(selRect.width * screenData.scaleFactor)} x{' '}
-            {Math.round(selRect.height * screenData.scaleFactor)}
+            {Math.round((selRect.width * screenData.imageWidth) / window.innerWidth)} x{' '}
+            {Math.round((selRect.height * screenData.imageHeight) / window.innerHeight)}
           </div>
         </>
       ) : (

@@ -73,9 +73,8 @@ function App(): React.JSX.Element {
   const [screenPickerOpen, setScreenPickerOpen] = useState(false)
   const [rectCaptureData, setRectCaptureData] = useState<{
     dataUrl: string
-    screenWidth: number
-    screenHeight: number
-    scaleFactor: number
+    imageWidth: number
+    imageHeight: number
   } | null>(null)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   const [updateOpen, setUpdateOpen] = useState(false)

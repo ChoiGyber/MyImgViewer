@@ -28,8 +28,8 @@ cd src/tauri2
 bundle=src-tauri/target/universal-apple-darwin/release/bundle
 rm -rf "$bundle"
 npm ci --no-audit --no-fund
-npx --yes @tauri-apps/cli@2.11.4 build --target universal-apple-darwin \
-  --config "{\"bundle\":{\"macOS\":{\"signingIdentity\":\"$identity\"}}}" -- --locked
+node ../scripts/build-tauri.mjs --target universal-apple-darwin \
+  --config "{\"bundle\":{\"macOS\":{\"signingIdentity\":\"$identity\"}}}"
 
 dmg="$WORK/out/MyImgViewer_${VERSION}_universal.dmg"
 cp "$bundle/dmg/MyImgViewer_${VERSION}_universal.dmg" "$dmg"

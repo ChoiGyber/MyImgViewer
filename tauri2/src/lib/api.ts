@@ -195,7 +195,7 @@ export async function captureFullScreenAndSave() {
 }
 
 export async function captureScreen(screenIndex?: number) {
-  return invoke<{ dataUrl: string; screenWidth: number; screenHeight: number; scaleFactor: number }>('capture_screen', { screenIndex })
+  return invoke<{ dataUrl: string; imageWidth: number; imageHeight: number }>('capture_screen', { screenIndex })
 }
 
 export async function captureCropAndSave(dataUrl: string, x: number, y: number, width: number, height: number, folderPath: string) {

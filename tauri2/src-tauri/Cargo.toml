@@ -1,6 +1,6 @@
 [package]
 name = "myimgviewer"
-version = "2.5.3"
+version = "2.5.4"
 description = "MyImgViewer - Simple Image Viewer"
 authors = ["you"]
 license = "MIT"
@@ -32,7 +32,6 @@ trash = "5"
 glob = "0.3"
 natord = "1.0"
 arboard = "3"
-screenshots = "0.8"
 xcap = "0.9"
 tauri-plugin-single-instance = "2"
 dirs = "6"
@@ -43,10 +42,10 @@ tauri-plugin-process = "2"
 tauri-plugin-drag = "2.1.1"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell_Common"] }
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell_Common"] }
 
 [target.'cfg(windows)'.dev-dependencies]
-windows = { version = "0.61", features = ["Win32_System_SystemServices", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_System_SystemServices", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

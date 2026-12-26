@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # Windows·macOS 빌드와 같은 버전. screenshots 0.8 은 더 새로운 rustc 에서 컴파일되지 않는다
+      # Windows·macOS 빌드와 같은 버전
       RUSTUP_TOOLCHAIN: '1.96.0'
     steps:
       - uses: actions/checkout@v5
@@ -40,7 +40,7 @@ jobs:
         working-directory: tauri2
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: npx --yes @tauri-apps/cli@2.11.4 build -- --locked
+        run: node ../scripts/build-tauri.mjs
 
       - name: Stage packages
         working-directory: tauri2

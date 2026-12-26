@@ -73,6 +73,8 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
   // Refs so navigation reads the latest index even while a previous load is in flight
   const folderImagesRef = useRef<FolderImages | null>(null)
   const navRequestRef = useRef(0)
+  // Navigation loads run one after another; requests overtaken while waiting are skipped
+  const navQueueRef = useRef<Promise<unknown>>(Promise.resolve())
 
   const updateFolderImages = useCallback((fi: FolderImages | null) => {
     folderImagesRef.current = fi
@@ -85,11 +87,13 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
   }, [])
 
   const loadImage = useCallback(async (filePath: string) => {
-    navRequestRef.current++ // invalidate any in-flight navigation
+    const requestId = ++navRequestRef.current // invalidate any load still in flight
+    navQueueRef.current = Promise.resolve()
     setLoading(true)
     setError(null)
     try {
       const info = await imageLoad(filePath)
+      if (navRequestRef.current !== requestId) return // superseded by a newer request
       setImage(info)
       resetUnlockedZoom()
 
@@ -97,11 +101,14 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
       if (dir) saveLastDir(dir)
 
       const folder = await folderGetImages(filePath)
+      if (navRequestRef.current !== requestId) return
       updateFolderImages(folder)
     } catch (err) {
-      setError(typeof err === 'string' ? err : (err as Error).message)
+      if (navRequestRef.current === requestId) {
+        setError(typeof err === 'string' ? err : (err as Error).message)
+      }
     } finally {
-      setLoading(false)
+      if (navRequestRef.current === requestId) setLoading(false)
     }
   }, [resetUnlockedZoom, saveLastDir, updateFolderImages])
 
@@ -124,8 +131,12 @@ export function useImageViewer(): ImageViewerState & ImageViewerActions {
       setLoading(true)
       setError(null)
       try {
-        const info = await imageLoad(filePath)
-        if (navRequestRef.current !== requestId) return // superseded by a newer request
+        const load = navQueueRef.current.then(() =>
+          navRequestRef.current === requestId ? imageLoad(filePath) : null
+        )
+        navQueueRef.current = load.catch(() => {})
+        const info = await load
+        if (!info || navRequestRef.current !== requestId) return // superseded by a newer request
         setImage(info)
         resetUnlockedZoom()
       } catch (err) {

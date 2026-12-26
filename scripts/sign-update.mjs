@@ -57,8 +57,8 @@ export function verifySignature(file, signature, pubkey) {
 function sign(name) {
   const file = path.join(dir, name)
   if (!fs.existsSync(file)) throw new Error(`파일이 없습니다: ${file}`)
-  const result = spawnSync('npx', ['--yes', '@tauri-apps/cli@2.11.4', 'signer', 'sign', `"${file}"`], {
-    shell: true, // Windows의 npx는 .cmd라서 셸이 필요하다
+  const cli = path.join(root, 'tauri2/node_modules/@tauri-apps/cli/tauri.js')
+  const result = spawnSync(process.execPath, [cli, 'signer', 'sign', file], {
     encoding: 'utf8',
     env: {
       ...process.env,

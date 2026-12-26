@@ -1,3 +1,4 @@
+use super::off_main_thread;
 use crate::i18n::tr;
 use crate::image_formats;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -5,6 +6,7 @@ use serde::Serialize;
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 fn is_image_ext(ext: &str) -> bool {
     image_formats::is_image_ext(ext)
@@ -21,7 +23,11 @@ pub struct ThumbnailItem {
 }
 
 #[tauri::command]
-pub fn folder_list_dirs(dir_path: String) -> Vec<String> {
+pub async fn folder_list_dirs(dir_path: String) -> Result<Vec<String>, String> {
+    off_main_thread(move || list_dirs(dir_path)).await
+}
+
+fn list_dirs(dir_path: String) -> Vec<String> {
     let path = PathBuf::from(&dir_path);
     let mut dirs: Vec<String> = fs::read_dir(&path)
         .ok()
@@ -39,7 +45,11 @@ pub fn folder_list_dirs(dir_path: String) -> Vec<String> {
 }
 
 #[tauri::command]
-pub fn folder_list(dir_path: String) -> Vec<String> {
+pub async fn folder_list(dir_path: String) -> Result<Vec<String>, String> {
+    off_main_thread(move || list_images(dir_path)).await
+}
+
+fn list_images(dir_path: String) -> Vec<String> {
     let path = PathBuf::from(&dir_path);
     let mut files: Vec<PathBuf> = fs::read_dir(&path)
         .ok()
@@ -71,8 +81,19 @@ pub fn folder_list(dir_path: String) -> Vec<String> {
         .collect()
 }
 
+/// 가장 최근에 시작한 섬네일 요청의 번호. 폴더를 빠르게 옮겨 다닐 때 이전 폴더의 작업을 멈춘다.
+static THUMBNAIL_REQUEST: AtomicU64 = AtomicU64::new(0);
+
 #[tauri::command]
-pub fn folder_thumbnails(dir_path: String) -> Vec<ThumbnailItem> {
+pub async fn folder_thumbnails(dir_path: String) -> Result<Vec<ThumbnailItem>, String> {
+    let request = THUMBNAIL_REQUEST.fetch_add(1, Ordering::Relaxed) + 1;
+    off_main_thread(move || {
+        list_thumbnails(dir_path, || THUMBNAIL_REQUEST.load(Ordering::Relaxed) != request)
+    })
+    .await
+}
+
+fn list_thumbnails(dir_path: String, superseded: impl Fn() -> bool) -> Vec<ThumbnailItem> {
     let path = PathBuf::from(&dir_path);
     let entries = match fs::read_dir(&path) {
         Ok(e) => e,
@@ -103,6 +124,9 @@ pub fn folder_thumbnails(dir_path: String) -> Vec<ThumbnailItem> {
 
     // Files (images and PDFs)
     for entry in &all {
+        if superseded() {
+            break;
+        }
         if !entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
             continue;
         }
@@ -194,6 +218,26 @@ pub fn get_screenshots_dir() -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn thumbnails_stop_when_a_newer_request_starts() {
+        let dir = std::env::temp_dir().join(format!("myimgviewer-thumbs-{}", std::process::id()));
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        for name in ["1.png", "2.png", "3.png"] {
+            image::RgbImage::new(4, 4).save(dir.join(name)).unwrap();
+        }
+        let path = dir.to_string_lossy().to_string();
+
+        assert_eq!(list_thumbnails(path.clone(), || false).len(), 4);
+
+        let checks = std::cell::Cell::new(0);
+        let stopped = list_thumbnails(path, || {
+            checks.set(checks.get() + 1);
+            checks.get() > 1
+        });
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(stopped.len(), 2, "the folder and the first image only");
+    }
 
     #[test]
     fn folder_navigation_accepts_extended_and_iphone_extensions() {

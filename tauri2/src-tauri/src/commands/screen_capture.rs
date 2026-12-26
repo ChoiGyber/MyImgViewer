@@ -43,53 +43,31 @@ pub struct CaptureResult {
 #[serde(rename_all = "camelCase")]
 pub struct ScreenCaptureData {
     pub data_url: String,
-    pub screen_width: u32,
-    pub screen_height: u32,
-    pub scale_factor: f64,
+    pub image_width: u32,
+    pub image_height: u32,
 }
 
 #[tauri::command]
 pub fn capture_get_screen_sources() -> Result<Vec<ScreenSource>, String> {
-    let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
+    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
     let mut sources = Vec::new();
 
-    for (i, screen) in screens.iter().enumerate() {
-        let info = screen.display_info;
-        let name = format!(
-            "{} {} ({}x{})",
-            tr("모니터", "Monitor"),
-            i + 1,
-            info.width,
-            info.height
-        );
+    for (i, monitor) in monitors.iter().enumerate() {
+        let width = monitor.width().unwrap_or(0);
+        let height = monitor.height().unwrap_or(0);
+        let name = format!("{} {} ({}x{})", tr("모니터", "Monitor"), i + 1, width, height);
 
-        // Capture thumbnail
-        let thumbnail = match screen.capture() {
-            Ok(img) => {
-                let dyn_img = image::DynamicImage::ImageRgba8(
-                    image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw())
-                        .unwrap_or_default(),
-                );
-                let thumb = dyn_img.resize(300, 200, image::imageops::FilterType::Triangle);
-                let mut buf = Cursor::new(Vec::new());
-                let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 60);
-                match thumb.write_with_encoder(encoder) {
-                    Ok(_) => {
-                        let b64 = STANDARD.encode(buf.into_inner());
-                        format!("data:image/jpeg;base64,{}", b64)
-                    }
-                    Err(_) => String::new(),
-                }
-            }
+        let thumbnail = match monitor.capture_image() {
+            Ok(img) => thumbnail_data_url(&image::DynamicImage::ImageRgba8(img)),
             Err(_) => String::new(),
         };
 
         sources.push(ScreenSource {
-            id: format!("screen:{}", info.id),
+            id: format!("screen:{}", monitor.id().unwrap_or(0)),
             name,
             thumbnail,
-            width: info.width,
-            height: info.height,
+            width,
+            height,
         });
     }
 
@@ -191,13 +169,11 @@ pub fn capture_window_and_save(source_id: String) -> Result<CaptureResult, Strin
 
 #[tauri::command]
 pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
-    let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
-    let screen = screens.first().ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
+    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
+    let monitor = monitors.first().ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
 
-    let capture = screen.capture().map_err(|e| e.to_string())?;
-    let rgba = image::RgbaImage::from_raw(capture.width(), capture.height(), capture.into_raw())
-        .ok_or(tr("이미지 변환 실패", "Image conversion failed"))?;
-    let dyn_img = image::DynamicImage::ImageRgba8(rgba);
+    let capture = monitor.capture_image().map_err(|e| e.to_string())?;
+    let dyn_img = image::DynamicImage::ImageRgba8(capture);
 
     let screenshots_dir = get_screenshots_dir()?;
     let file_name = random_file_name();
@@ -228,15 +204,13 @@ pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
 
 #[tauri::command]
 pub fn capture_screen(screen_index: Option<usize>) -> Result<ScreenCaptureData, String> {
-    let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
+    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
     let idx = screen_index.unwrap_or(0);
-    let screen = screens.get(idx).or(screens.first()).ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
+    let monitor = monitors.get(idx).or(monitors.first()).ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
 
-    let info = screen.display_info;
-    let capture = screen.capture().map_err(|e| e.to_string())?;
-    let rgba = image::RgbaImage::from_raw(capture.width(), capture.height(), capture.into_raw())
-        .ok_or(tr("이미지 변환 실패", "Image conversion failed"))?;
-    let dyn_img = image::DynamicImage::ImageRgba8(rgba);
+    let capture = monitor.capture_image().map_err(|e| e.to_string())?;
+    let (image_width, image_height) = capture.dimensions();
+    let dyn_img = image::DynamicImage::ImageRgba8(capture);
 
     let mut buf = Cursor::new(Vec::new());
     dyn_img
@@ -247,9 +221,8 @@ pub fn capture_screen(screen_index: Option<usize>) -> Result<ScreenCaptureData, 
 
     Ok(ScreenCaptureData {
         data_url,
-        screen_width: info.width,
-        screen_height: info.height,
-        scale_factor: info.scale_factor as f64,
+        image_width,
+        image_height,
     })
 }
 

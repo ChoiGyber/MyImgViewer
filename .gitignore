@@ -15,3 +15,14 @@ tauri2/src-tauri/target/
 tauri2/src-tauri/gen/
 _round/
 .mac-build.env
+
+# 비밀 키와 환경 변수 파일
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.keystore
+.env
+.env.*
+!.env.example

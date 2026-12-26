@@ -1,3 +1,4 @@
+use super::off_main_thread;
 use crate::i18n::tr;
 use crate::image_formats;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -29,7 +30,11 @@ pub struct FolderImages {
 }
 
 #[tauri::command]
-pub fn image_load(file_path: String) -> Result<ImageData, String> {
+pub async fn image_load(file_path: String) -> Result<ImageData, String> {
+    off_main_thread(move || load_image(file_path)).await?
+}
+
+fn load_image(file_path: String) -> Result<ImageData, String> {
     let path = PathBuf::from(&file_path);
     if !path.exists() {
         return Err(format!("{}: {}", tr("파일이 존재하지 않습니다", "File not found"), file_path));
@@ -64,7 +69,11 @@ pub fn image_load(file_path: String) -> Result<ImageData, String> {
 }
 
 #[tauri::command]
-pub fn preview_load_pdf(file_path: String) -> Result<String, String> {
+pub async fn preview_load_pdf(file_path: String) -> Result<String, String> {
+    off_main_thread(move || load_pdf(file_path)).await?
+}
+
+fn load_pdf(file_path: String) -> Result<String, String> {
     let path = PathBuf::from(&file_path);
     if !path.exists() {
         return Err(format!("{}: {}", tr("파일이 존재하지 않습니다", "File not found"), file_path));
@@ -75,7 +84,11 @@ pub fn preview_load_pdf(file_path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn folder_get_images(file_path: String) -> Result<FolderImages, String> {
+pub async fn folder_get_images(file_path: String) -> Result<FolderImages, String> {
+    off_main_thread(move || list_sibling_images(file_path)).await?
+}
+
+fn list_sibling_images(file_path: String) -> Result<FolderImages, String> {
     let path = PathBuf::from(&file_path);
     let dir = path.parent().ok_or(tr("상위 폴더를 찾을 수 없습니다", "Could not find the parent folder"))?;
 

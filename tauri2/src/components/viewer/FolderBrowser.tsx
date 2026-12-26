@@ -97,16 +97,21 @@ export function FolderBrowser({
 
   useEffect(() => {
     if (!open || !folderPath) return
+    let active = true
     setLoading(true)
     setSelectedFiles(new Set())
     folderThumbnails(folderPath)
       .then((result) => {
+        if (!active) return
         setItems(result)
         setLoading(false)
       })
       .catch(() => {
-        setLoading(false)
+        if (active) setLoading(false)
       })
+    return () => {
+      active = false
+    }
   }, [open, folderPath])
 
   // Close context menu on click outside

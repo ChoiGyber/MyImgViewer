@@ -56,5 +56,5 @@ Built with [Tauri 2](https://tauri.app) and React. You need Node.js and Rust.
 ```bash
 cd tauri2
 npm install
-npx @tauri-apps/cli@2 dev
+npx tauri dev
 ```
