@@ -16,6 +16,8 @@ const cargoHome = process.env.CARGO_HOME ?? path.join(home, '.cargo')
 const remaps = [[home, '/build'], [root, '/src'], [cargoHome, '/cargo']]
 const inherited = process.env.CARGO_ENCODED_RUSTFLAGS?.split('\x1f') ?? process.env.RUSTFLAGS?.split(/\s+/) ?? []
 const rustflags = [...inherited.filter(Boolean), ...remaps.map(([from, to]) => `--remap-path-prefix=${from}=${to}`)]
+// macOS는 심볼 표의 디버그 기록에도 경로가 남는다. strip은 실행 파일을 깨뜨려(build-dmg.sh 참고) 링커가 넣지 않게 한다
+if (process.platform === 'darwin') rustflags.push('-Clink-arg=-Wl,-S')
 
 const cli = path.join(app, 'node_modules/@tauri-apps/cli/tauri.js')
 const result = spawnSync(process.execPath, [cli, 'build', ...args, '--', '--locked'], {
