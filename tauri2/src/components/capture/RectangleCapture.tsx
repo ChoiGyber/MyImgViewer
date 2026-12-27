@@ -1,18 +1,17 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { captureRegionCursor, captureRegionOverlay, captureRegionScreen, type RegionScreen } from '@/lib/api'
 import { t } from '@/lib/i18n'
 
 interface RectangleCaptureProps {
-  screenData: {
-    dataUrl: string
-    imageWidth: number
-    imageHeight: number
-  }
+  screenData: RegionScreen
+  onScreenChange: (screen: RegionScreen) => void
   onCapture: (rect: { x: number; y: number; width: number; height: number }) => void
   onCancel: () => void
 }
 
 export function RectangleCapture({
   screenData,
+  onScreenChange,
   onCapture,
   onCancel
 }: RectangleCaptureProps): React.JSX.Element {
@@ -85,6 +84,38 @@ export function RectangleCapture({
       height: h * scaleY
     })
   }, [isDragging, start, current, screenData, onCapture])
+
+  // 영역을 그리기 전에는 선택 화면이 커서가 있는 모니터를 따라간다
+  const selecting = start !== null
+  const { screenIndex } = screenData
+  useEffect(() => {
+    if (selecting) return
+    let active = true
+    let timer = 0
+    const follow = async (): Promise<void> => {
+      try {
+        const next = await captureRegionCursor()
+        if (active && next !== null && next !== screenIndex) {
+          const screen = await captureRegionScreen(next)
+          const image = new Image()
+          image.src = screen.dataUrl
+          await image.decode()
+          if (!active) return
+          await captureRegionOverlay(next)
+          onScreenChange(screen)
+          return
+        }
+      } catch (err) {
+        console.warn('Could not follow the cursor to another monitor', err)
+      }
+      if (active) timer = window.setTimeout(follow, 150)
+    }
+    timer = window.setTimeout(follow, 150)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [selecting, screenIndex, onScreenChange])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {

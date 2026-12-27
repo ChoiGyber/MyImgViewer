@@ -108,6 +108,7 @@ const context = {
     if (id === '@/lib/types') return {}
     if (id === '@/lib/i18n') return { t: (key) => key, useLanguage: () => 'ko', setLanguage: () => undefined }
     if (id.startsWith('@/components/')) return componentModules
+    if (id === '@/lib/constants') return { IMAGE_FILE_EXTENSIONS: [] }
     throw new Error(`Unexpected dependency while loading App shortcut wiring: ${id}`)
   }
 }

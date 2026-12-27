@@ -11,8 +11,6 @@ import {
   Moon,
   PanelLeftOpen,
   PanelLeftClose,
-  PanelRightOpen,
-  PanelRightClose,
   AppWindow,
   Monitor,
   Square,
@@ -48,8 +46,6 @@ interface ToolbarProps {
   language: Language
   onToggleLanguage: () => void
   onToggleSidebar: () => void
-  previewOpen: boolean
-  onTogglePreview: () => void
   updateAvailable: boolean
   checkingForUpdates: boolean
   onCheckForUpdates: () => void
@@ -73,8 +69,6 @@ export function Toolbar({
   language,
   onToggleLanguage,
   onToggleSidebar,
-  previewOpen,
-  onTogglePreview,
   updateAvailable,
   checkingForUpdates,
   onCheckForUpdates,
@@ -224,22 +218,6 @@ export function Toolbar({
           </Button>
         </TooltipTrigger>
         <TooltipContent>{t('문제 신고')}</TooltipContent>
-      </Tooltip>
-
-      <Separator orientation="vertical" className="h-6 mx-1" />
-
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="ghost" size="sm" className="px-2" onClick={onTogglePreview}>
-            {previewOpen ? (
-              <PanelRightClose className="h-4 w-4" />
-            ) : (
-              <PanelRightOpen className="h-4 w-4" />
-            )}
-            <ToolbarLabel>{t('미리보기')}</ToolbarLabel>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{previewOpen ? t('미리보기 닫기') : t('미리보기 열기')}</TooltipContent>
       </Tooltip>
 
       <Separator orientation="vertical" className="h-6 mx-1" />

@@ -29,7 +29,8 @@ if (result.error) throw result.error
 if (result.status !== 0) process.exit(result.status ?? 1)
 
 const target = args.includes('--target') ? args[args.indexOf('--target') + 1] : ''
-const exe = path.join(app, 'src-tauri/target', target, 'release', process.platform === 'win32' ? 'myimgviewer.exe' : 'myimgviewer')
+const targetDir = process.env.CARGO_TARGET_DIR ?? path.join(app, 'src-tauri/target')
+const exe = path.join(targetDir, target, 'release', process.platform === 'win32' ? 'myimgviewer.exe' : 'myimgviewer')
 const binary = fs.readFileSync(exe)
 const found = [home, home.replaceAll('\\', '/')].some(
   (text) => binary.includes(Buffer.from(text, 'utf8')) || binary.includes(Buffer.from(text, 'utf16le'))

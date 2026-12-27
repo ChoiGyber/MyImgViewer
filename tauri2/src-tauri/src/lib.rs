@@ -83,6 +83,7 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .manage(Mutex::new(HistoryState::default()))
         .manage(Mutex::new(FileOpenState::default()))
+        .manage(commands::region_capture::RegionCapture::default())
         .invoke_handler(tauri::generate_handler![
             get_startup_file,
             i18n::set_language,
@@ -116,10 +117,13 @@ pub fn run() {
             // screen_capture
             commands::screen_capture::capture_get_sources,
             commands::screen_capture::capture_window_and_save,
-            commands::screen_capture::capture_get_screen_sources,
             commands::screen_capture::capture_full_screen_and_save,
-            commands::screen_capture::capture_screen,
             commands::screen_capture::capture_crop_and_save,
+            commands::region_capture::capture_region_start,
+            commands::region_capture::capture_region_cursor,
+            commands::region_capture::capture_region_screen,
+            commands::region_capture::capture_region_overlay,
+            commands::region_capture::capture_region_end,
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

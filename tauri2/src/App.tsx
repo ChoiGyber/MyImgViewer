@@ -16,9 +16,9 @@ import { RotateFlipPanel } from '@/components/dialogs/RotateFlipPanel'
 import { PrintDialog } from '@/components/dialogs/PrintDialog'
 import { UpdateDialog } from '@/components/dialogs/UpdateDialog'
 import { WindowPicker } from '@/components/capture/WindowPicker'
-import { ScreenPicker } from '@/components/capture/ScreenPicker'
 import { RectangleCapture } from '@/components/capture/RectangleCapture'
 import { useImageViewer } from '@/hooks/useImageViewer'
+import { IMAGE_FILE_EXTENSIONS } from '@/lib/constants'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useTheme } from '@/hooks/useTheme'
 import { getParentDir } from '@/lib/utils'
@@ -34,15 +34,17 @@ import {
   historyBeforeEdit,
   historyUndo,
   historyRedo,
+  askConfirm,
   captureFullScreenAndSave,
   captureWindowAndSave,
-  captureScreen,
   captureCropAndSave,
+  captureRegionStart,
+  captureRegionOverlay,
+  captureRegionEnd,
+  type RegionScreen,
   getScreenshotsDir,
   hideMainWindow,
   showMainWindow,
-  enterFullscreen,
-  exitFullscreen,
   checkForUpdates,
   openUpdateRelease,
   openIssueReport,
@@ -65,17 +67,12 @@ function App(): React.JSX.Element {
   const [printOpen, setPrintOpen] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
   const [folderBrowserOpen, setFolderBrowserOpen] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
   const [batchProcessOpen, setBatchProcessOpen] = useState(false)
   const [batchProcessMode, setBatchProcessMode] = useState<'resize' | 'transform' | 'convert'>('resize')
   const [batchProcessFiles, setBatchProcessFiles] = useState<string[]>([])
   const [windowPickerOpen, setWindowPickerOpen] = useState(false)
-  const [screenPickerOpen, setScreenPickerOpen] = useState(false)
-  const [rectCaptureData, setRectCaptureData] = useState<{
-    dataUrl: string
-    imageWidth: number
-    imageHeight: number
-  } | null>(null)
+  const [rectCaptureData, setRectCaptureData] = useState<RegionScreen | null>(null)
+  const rectCaptureStartingRef = useRef(false)
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   const [updateOpen, setUpdateOpen] = useState(false)
   const [fixedFrame, setFixedFrame] = useState(() => parseFixedFrame(localStorage.getItem('fixedFrame')))
@@ -180,27 +177,27 @@ function App(): React.JSX.Element {
       setFolderBrowserOpen(true)
     } catch (err) {
       await showMainWindow()
-      alert(t('캡쳐 실패: {error}', { error: (err as Error).message }))
+      alert(t('캡쳐 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
     }
   }, [viewer.loadImage])
 
-  const handleStartRectCapture = useCallback(() => {
-    setScreenPickerOpen(true)
-  }, [])
-
-  const handleScreenSelected = useCallback(async (screenSourceId: string) => {
+  const handleStartRectCapture = useCallback(async () => {
+    if (rectCaptureStartingRef.current) return
+    rectCaptureStartingRef.current = true
     try {
       await hideMainWindow()
       await new Promise((r) => setTimeout(r, 300))
-      // Extract screen index from id like "screen:123"
-      const idx = parseInt(screenSourceId.split(':')[1]) || 0
-      const screenData = await captureScreen(idx)
-      await enterFullscreen()
-      await new Promise((r) => setTimeout(r, 200))
-      setRectCaptureData(screenData)
-    } catch (err) {
+      const screen = await captureRegionStart()
+      setRectCaptureData(screen)
+      await captureRegionOverlay(screen.screenIndex)
       await showMainWindow()
-      alert(t('캡쳐 실패: {error}', { error: (err as Error).message }))
+    } catch (err) {
+      setRectCaptureData(null)
+      await captureRegionEnd().catch(() => {})
+      await showMainWindow()
+      alert(t('캡쳐 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
+    } finally {
+      rectCaptureStartingRef.current = false
     }
   }, [])
 
@@ -208,7 +205,7 @@ function App(): React.JSX.Element {
     async (rect: { x: number; y: number; width: number; height: number }) => {
       if (!rectCaptureData) return
       try {
-        await exitFullscreen()
+        await captureRegionEnd()
         const saveDir = await getScreenshotsDir()
         const savedPath = await captureCropAndSave(
           rectCaptureData.dataUrl,
@@ -223,17 +220,20 @@ function App(): React.JSX.Element {
         setFolderBrowserDir(saveDir)
         setFolderBrowserOpen(true)
       } catch (err) {
-        await exitFullscreen()
+        await captureRegionEnd().catch(() => {})
         setRectCaptureData(null)
-        alert(t('캡쳐 저장 실패: {error}', { error: (err as Error).message }))
+        alert(t('캡쳐 저장 실패: {error}', { error: typeof err === 'string' ? err : (err as Error).message }))
       }
     },
     [rectCaptureData, viewer.loadImage]
   )
 
   const handleRectCancel = useCallback(async () => {
-    await exitFullscreen()
-    setRectCaptureData(null)
+    try {
+      await captureRegionEnd()
+    } finally {
+      setRectCaptureData(null)
+    }
   }, [])
 
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
@@ -322,7 +322,7 @@ function App(): React.JSX.Element {
 
   const handleDeleteImage = useCallback(async () => {
     if (!viewer.image) return
-    const ok = confirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: viewer.image.fileName }))
+    const ok = await askConfirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: viewer.image.fileName }))
     if (!ok) return
     try {
       await imageDelete(viewer.image.filePath)
@@ -510,7 +510,7 @@ function App(): React.JSX.Element {
 
   const handleListDelete = useCallback(async (filePath: string) => {
     const fileName = filePath.replace(/\\/g, '/').split('/').pop() || filePath
-    const ok = confirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: fileName }))
+    const ok = await askConfirm(t('"{name}"을(를) 휴지통으로 이동하시겠습니까?', { name: fileName }))
     if (!ok) return
     try {
       await imageDelete(filePath)
@@ -528,6 +528,17 @@ function App(): React.JSX.Element {
       alert(t('삭제 실패: {error}', { error: (err as Error).message }))
     }
   }, [refreshFolderBrowser, viewer.image, viewer.folderImages, viewer.loadImage])
+
+  const handleDropFiles = useCallback((filePaths: string[]) => {
+    const filePath = filePaths.find((path) => IMAGE_FILE_EXTENSIONS.some((ext) => path.toLowerCase().endsWith(`.${ext}`)))
+    // 목록이나 화면에서 끌기 시작한 파일을 제자리에 놓은 경우
+    const fromHere = folderBrowserOpen
+      ? filePath && getParentDir(filePath) === (folderBrowserDir || folderPath)
+      : filePath === viewer.image?.filePath
+    if (!filePath || fromHere) return
+    setFolderBrowserOpen(false)
+    void viewer.loadImage(filePath)
+  }, [folderBrowserOpen, folderBrowserDir, folderPath, viewer.image, viewer.loadImage])
 
   // 목록에서 끌어낸 파일이 옮겨지면 보고 있던 이미지와 이전·다음 이동 대상에서도 뺀다
   const handleListFilesMoved = useCallback((moved: string[]) => {
@@ -562,8 +573,6 @@ function App(): React.JSX.Element {
             language={language}
             onToggleLanguage={() => setLanguage(language === 'ko' ? 'en' : 'ko')}
             onToggleSidebar={toggleSidebar}
-            previewOpen={previewOpen}
-            onTogglePreview={() => setPreviewOpen((v) => !v)}
             updateAvailable={!!updateInfo}
             checkingForUpdates={checkingForUpdates}
             onCheckForUpdates={handleCheckForUpdates}
@@ -630,7 +639,7 @@ function App(): React.JSX.Element {
         <DropZone
           hasImage={!!viewer.image}
           hasLastDir={!!viewer.lastDir}
-          onDrop={viewer.loadImage}
+          onDrop={handleDropFiles}
           onOpen={viewer.openFile}
           onShowFolder={() => {
             setFolderBrowserDir(null)
@@ -744,14 +753,10 @@ function App(): React.JSX.Element {
         onOpenChange={setWindowPickerOpen}
         onCapture={handleCaptureWindow}
       />
-      <ScreenPicker
-        open={screenPickerOpen}
-        onOpenChange={setScreenPickerOpen}
-        onSelect={handleScreenSelected}
-      />
       {rectCaptureData && (
         <RectangleCapture
           screenData={rectCaptureData}
+          onScreenChange={setRectCaptureData}
           onCapture={handleRectCapture}
           onCancel={handleRectCancel}
         />

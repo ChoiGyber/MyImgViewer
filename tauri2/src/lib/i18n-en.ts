@@ -22,10 +22,6 @@ export const EN = {
 
   // 캡쳐
   '드래그하여 영역을 선택하세요 (ESC: 취소)': 'Drag to select an area (Esc to cancel)',
-  '모니터 선택': 'Choose a monitor',
-  '캡쳐할 모니터를 선택하세요': 'Choose the monitor to capture',
-  '모니터 목록 불러오는 중...': 'Loading monitors...',
-  '사용 가능한 모니터가 없습니다': 'No monitors available',
   '창 캡쳐': 'Capture window',
   '캡쳐할 프로그램 창을 선택하세요': 'Choose the window to capture',
   '윈도우 목록 불러오는 중...': 'Loading windows...',
@@ -179,9 +175,6 @@ export const EN = {
   '실행 중인 창 캡쳐': 'Capture an open window',
   '사각형캡쳐': 'Area',
   '사각형 영역 캡쳐': 'Capture a rectangular area',
-  '미리보기': 'Preview',
-  '미리보기 닫기': 'Close preview',
-  '미리보기 열기': 'Open preview',
   '라이트 모드': 'Light mode',
   '다크 모드': 'Dark mode',
 

@@ -1,3 +1,4 @@
+use super::region_capture::capture_monitor_under_cursor;
 use crate::i18n::tr;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::Serialize;
@@ -42,36 +43,10 @@ pub struct CaptureResult {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenCaptureData {
+    pub screen_index: usize,
     pub data_url: String,
     pub image_width: u32,
     pub image_height: u32,
-}
-
-#[tauri::command]
-pub fn capture_get_screen_sources() -> Result<Vec<ScreenSource>, String> {
-    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
-    let mut sources = Vec::new();
-
-    for (i, monitor) in monitors.iter().enumerate() {
-        let width = monitor.width().unwrap_or(0);
-        let height = monitor.height().unwrap_or(0);
-        let name = format!("{} {} ({}x{})", tr("모니터", "Monitor"), i + 1, width, height);
-
-        let thumbnail = match monitor.capture_image() {
-            Ok(img) => thumbnail_data_url(&image::DynamicImage::ImageRgba8(img)),
-            Err(_) => String::new(),
-        };
-
-        sources.push(ScreenSource {
-            id: format!("screen:{}", monitor.id().unwrap_or(0)),
-            name,
-            thumbnail,
-            width,
-            height,
-        });
-    }
-
-    Ok(sources)
 }
 
 fn thumbnail_data_url(dyn_img: &image::DynamicImage) -> String {
@@ -168,11 +143,8 @@ pub fn capture_window_and_save(source_id: String) -> Result<CaptureResult, Strin
 }
 
 #[tauri::command]
-pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
-    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
-    let monitor = monitors.first().ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
-
-    let capture = monitor.capture_image().map_err(|e| e.to_string())?;
+pub fn capture_full_screen_and_save(window: tauri::WebviewWindow) -> Result<CaptureResult, String> {
+    let capture = capture_monitor_under_cursor(&window)?;
     let dyn_img = image::DynamicImage::ImageRgba8(capture);
 
     let screenshots_dir = get_screenshots_dir()?;
@@ -199,30 +171,6 @@ pub fn capture_full_screen_and_save() -> Result<CaptureResult, String> {
     Ok(CaptureResult {
         file_path,
         screenshots_dir,
-    })
-}
-
-#[tauri::command]
-pub fn capture_screen(screen_index: Option<usize>) -> Result<ScreenCaptureData, String> {
-    let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
-    let idx = screen_index.unwrap_or(0);
-    let monitor = monitors.get(idx).or(monitors.first()).ok_or(tr("화면을 찾을 수 없습니다", "Screen not found"))?;
-
-    let capture = monitor.capture_image().map_err(|e| e.to_string())?;
-    let (image_width, image_height) = capture.dimensions();
-    let dyn_img = image::DynamicImage::ImageRgba8(capture);
-
-    let mut buf = Cursor::new(Vec::new());
-    dyn_img
-        .write_to(&mut buf, image::ImageFormat::Png)
-        .map_err(|e| e.to_string())?;
-    let b64 = STANDARD.encode(buf.into_inner());
-    let data_url = format!("data:image/png;base64,{}", b64);
-
-    Ok(ScreenCaptureData {
-        data_url,
-        image_width,
-        image_height,
     })
 }
 

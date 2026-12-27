@@ -85,7 +85,7 @@ pub fn decode_image(data: &[u8], ext: &str) -> Result<Option<DynamicImage>, Stri
         return decode_heif(data).map(Some);
     }
 
-    match decode_upright(data) {
+    match decode_upright(data, &ext) {
         Ok(img) => Ok(Some(img)),
         Err(err) if is_browser_displayable_ext(&ext) => {
             eprintln!("[image] metadata decode failed for .{}: {}", ext, err);
@@ -96,10 +96,13 @@ pub fn decode_image(data: &[u8], ext: &str) -> Result<Option<DynamicImage>, Stri
 }
 
 /// 휴대폰 사진은 옆으로 누운 채 저장되고 EXIF에 방향만 적혀 있어, 보이는 방향으로 돌려 놓는다.
-fn decode_upright(data: &[u8]) -> ImageResult<DynamicImage> {
-    let mut decoder = ImageReader::new(Cursor::new(data))
-        .with_guessed_format()?
-        .into_decoder()?;
+fn decode_upright(data: &[u8], ext: &str) -> ImageResult<DynamicImage> {
+    let mut reader = ImageReader::new(Cursor::new(data)).with_guessed_format()?;
+    // TGA처럼 파일 앞부분에 표시가 없는 형식은 확장자로 안다
+    if let (None, Some(format)) = (reader.format(), ImageFormat::from_extension(ext)) {
+        reader.set_format(format);
+    }
+    let mut decoder = reader.into_decoder()?;
     // ImageReader::decode()와 같은 메모리 제한
     Limits::default().reserve(decoder.total_bytes())?;
     let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
@@ -158,6 +161,14 @@ pub fn image_dimensions(img: Option<&DynamicImage>) -> (u32, u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opens_tga_by_extension() {
+        let mut data = Cursor::new(Vec::new());
+        DynamicImage::new_rgb8(3, 2).write_to(&mut data, ImageFormat::Tga).unwrap();
+        let img = decode_raster_image(data.get_ref(), "TGA").unwrap();
+        assert_eq!((img.width(), img.height()), (3, 2));
+    }
 
     #[test]
     fn detects_extended_and_iphone_extensions() {

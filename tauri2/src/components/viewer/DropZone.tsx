@@ -1,71 +1,36 @@
-import { useState, useCallback, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { ImageIcon, FolderOpen } from 'lucide-react'
-import { IMAGE_FILE_EXTENSIONS } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 
 interface DropZoneProps {
   hasImage: boolean
   hasLastDir: boolean
-  onDrop: (filePath: string) => void
+  onDrop: (filePaths: string[]) => void
   onOpen: () => void
   onShowFolder: () => void
 }
 
 export function DropZone({ hasImage, hasLastDir, onDrop, onOpen, onShowFolder }: DropZoneProps): React.JSX.Element {
   const [isDragging, setIsDragging] = useState(false)
-  const dragCounter = useRef(0)
+  const onDropRef = useRef(onDrop)
+  useEffect(() => {
+    onDropRef.current = onDrop
+  }, [onDrop])
 
-  const handleDragEnter = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounter.current++
-    setIsDragging(true)
+  // 웹 화면의 끌어 놓기는 파일 경로를 주지 않으므로 앱 창의 이벤트를 받는다
+  useEffect(() => {
+    const unlisten = getCurrentWebview().onDragDropEvent(({ payload }) => {
+      setIsDragging(payload.type === 'enter' || payload.type === 'over')
+      if (payload.type === 'drop') onDropRef.current(payload.paths)
+    })
+    return () => void unlisten.then((stop) => stop())
   }, [])
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-  }, [])
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dragCounter.current--
-    if (dragCounter.current <= 0) {
-      dragCounter.current = 0
-      setIsDragging(false)
-    }
-  }, [])
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      dragCounter.current = 0
-      setIsDragging(false)
-
-      const files = e.dataTransfer.files
-      if (files.length > 0) {
-        const file = files[0]
-        const filePath = (file as File & { path: string }).path
-        if (!filePath) return
-        const ext = file.name.toLowerCase().split('.').pop()
-        if (ext && IMAGE_FILE_EXTENSIONS.includes(ext as (typeof IMAGE_FILE_EXTENSIONS)[number])) {
-          onDrop(filePath)
-        }
-      }
-    },
-    [onDrop]
-  )
 
   return (
     <div
       className="absolute inset-0 z-10"
-      style={{ pointerEvents: hasImage && !isDragging ? 'none' : 'auto' }}
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      style={{ pointerEvents: hasImage ? 'none' : 'auto' }}
     >
       {/* Drag overlay */}
       {isDragging && (

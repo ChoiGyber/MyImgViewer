@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
-import { open as openDialog, save } from '@tauri-apps/plugin-dialog'
+import { confirm, open as openDialog, save } from '@tauri-apps/plugin-dialog'
 import { open as openExternal } from '@tauri-apps/plugin-shell'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { arch, platform, version as osVersion } from '@tauri-apps/plugin-os'
@@ -15,6 +15,11 @@ import type { UpdateInfo } from './types'
 import { t, type Language } from '@/lib/i18n'
 
 /** Rust가 돌려주는 오류 메시지의 언어를 화면과 맞춘다. */
+/** 앱 안에서는 window.confirm이 답을 기다리지 않으므로(Promise를 돌려준다) 반드시 이 함수를 쓴다. */
+export function askConfirm(message: string): Promise<boolean> {
+  return confirm(message)
+}
+
 export async function setBackendLanguage(language: Language): Promise<void> {
   await invoke('set_language', { language })
 }
@@ -186,16 +191,35 @@ export async function captureWindowAndSave(sourceId: string) {
   return invoke<{ filePath: string; screenshotsDir: string }>('capture_window_and_save', { sourceId })
 }
 
-export async function captureGetScreenSources() {
-  return invoke<{ id: string; name: string; thumbnail: string; width: number; height: number }[]>('capture_get_screen_sources')
-}
-
 export async function captureFullScreenAndSave() {
   return invoke<{ filePath: string; screenshotsDir: string }>('capture_full_screen_and_save')
 }
 
-export async function captureScreen(screenIndex?: number) {
-  return invoke<{ dataUrl: string; imageWidth: number; imageHeight: number }>('capture_screen', { screenIndex })
+export interface RegionScreen {
+  screenIndex: number
+  dataUrl: string
+  imageWidth: number
+  imageHeight: number
+}
+
+export async function captureRegionStart() {
+  return invoke<RegionScreen>('capture_region_start')
+}
+
+export async function captureRegionCursor() {
+  return invoke<number | null>('capture_region_cursor')
+}
+
+export async function captureRegionScreen(screenIndex: number) {
+  return invoke<RegionScreen>('capture_region_screen', { screenIndex })
+}
+
+export async function captureRegionOverlay(screenIndex: number) {
+  return invoke<void>('capture_region_overlay', { screenIndex })
+}
+
+export async function captureRegionEnd() {
+  return invoke<void>('capture_region_end')
 }
 
 export async function captureCropAndSave(dataUrl: string, x: number, y: number, width: number, height: number, folderPath: string) {
@@ -211,17 +235,6 @@ export async function showMainWindow() {
   const win = getCurrentWindow()
   await win.show()
   await win.setFocus()
-}
-
-export async function enterFullscreen() {
-  const win = getCurrentWindow()
-  await win.setFullscreen(true)
-  await win.show()
-  await win.setFocus()
-}
-
-export async function exitFullscreen() {
-  await getCurrentWindow().setFullscreen(false)
 }
 
 // File passed on first launch (file association / command line)

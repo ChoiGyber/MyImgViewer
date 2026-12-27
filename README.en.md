@@ -13,7 +13,7 @@ An image viewer for flipping through photo folders and resizing, rotating and co
 - **View**: open JPG, PNG, WebP, AVIF, TIFF, GIF, BMP, SVG, HEIC and more. Keep the zoom level or the display area locked while you move between photos.
 - **Edit**: resize, rotate and flip, then save as JPEG, PNG, WebP, AVIF or TIFF.
 - **Batch**: resize, rotate or convert many images at once.
-- **Capture**: the full screen, a window or a rectangular area.
+- **Capture**: the full screen, a window or a rectangular area. With several monitors, the one under the mouse cursor is captured.
 - **Print**: preview the paper and layout before printing.
 - **English and Korean**: starts in your system language. Switch with the `EN`/`한` button in the toolbar.
 
